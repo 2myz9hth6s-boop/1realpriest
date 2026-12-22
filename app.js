@@ -177,6 +177,8 @@ document.addEventListener("click", event => {
   if (action === "search") $("#searchDialog").showModal();
   if (action === "account") {
     accountMode = "signin";
+    $("#mobileNav").classList.remove("open");
+    $("#mobileNav").setAttribute("aria-hidden", "true");
     $("#accountDialog").querySelector("h2").textContent = "Member access";
     $("#accountDialog").querySelector("button[type='submit']").firstChild.textContent = "Sign in ";
     $("#accountDialog").showModal();

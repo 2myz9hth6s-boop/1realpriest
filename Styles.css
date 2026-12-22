@@ -184,6 +184,7 @@ dialog::backdrop { background: rgba(17,16,14,.58); }
   .mobile-nav { display: flex; position: fixed; z-index: 60; inset: 0; background: var(--paper); flex-direction: column; justify-content: center; padding: 10%; transform: translateX(-100%); transition: transform .35s ease; }
   .mobile-nav.open { transform: translateX(0); }
   .mobile-nav a { color: var(--ink); text-decoration: none; font-family: "Oswald", sans-serif; font-size: 52px; text-transform: uppercase; }
+  .mobile-account-link { width: fit-content; margin-top: 18px; border: 0; border-bottom: 1px solid var(--ink); background: none; color: var(--ink); padding: 8px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
   .close-button { position: absolute; top: 20px; right: 20px; border: 0; background: none; font-size: 32px; }
   .header-actions .icon-button:nth-child(2) { display: none; }
   .product-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
