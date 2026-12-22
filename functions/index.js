@@ -35,7 +35,7 @@ exports.setAdminRole = onCall(async (request) => {
 
   const { getAuth } = require("firebase-admin/auth");
   await getAuth().setCustomUserClaims(uid, { admin: isAdmin });
-  await db.collection("users").doc(uid).set({ role: isAdmin ? "admin" : "customer", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  await db.collection("users").doc(uid).set({ role: isAdmin ? "admin" : "buyer", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   return { success: true, uid, isAdmin };
 });
 

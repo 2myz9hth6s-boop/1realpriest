@@ -19,7 +19,6 @@ let cart = readStore("priest-cart", []);
 let wishlist = readStore("priest-wishlist", []);
 let activeCategory = "all";
 let accountMode = "signin";
-const ADMIN_EMAIL = "1realpriest81@gmail.com";
 
 const firebaseReady = Boolean(window.priestFirebase);
 
@@ -329,23 +328,26 @@ $("#accountForm").addEventListener("submit", async event => {
       const credential = await window.priestFirebase.auth.createUserWithEmailAndPassword(email, password);
       await window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
         email,
-        role: email.toLowerCase() === ADMIN_EMAIL ? "admin" : "customer",
+        role: "buyer",
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
       showToast("Account created");
     } else {
       const credential = await window.priestFirebase.auth.signInWithEmailAndPassword(email, password);
-      await window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
-        email,
-        role: email.toLowerCase() === ADMIN_EMAIL ? "admin" : "customer",
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
       showToast("Signed in");
+      $("#accountDialog").close();
+      const userDoc = await window.priestFirebase.db.collection("users").doc(credential.user.uid).get();
+      const role = userDoc.exists ? userDoc.data().role : "buyer";
+      if (role === "admin") {
+        window.location.assign("admin.html");
+      }
+      window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
+        email,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true }).catch(error => console.warn("Could not update user record:", error.message));
+      return;
     }
     $("#accountDialog").close();
-    if (email.toLowerCase() === ADMIN_EMAIL) {
-      window.location.href = "admin.html";
-    }
   } catch (error) {
     showToast(error.code === "auth/too-many-requests" ? "Too many attempts. Wait before trying again." : error.message);
   } finally {
@@ -425,17 +427,29 @@ if (firebaseReady) {
     const accountSwitch = $(".account-switch");
 
     if (user) {
-      await window.priestFirebase.db.collection("users").doc(user.uid).set({
-        email: user.email,
-        role: user.email?.toLowerCase() === ADMIN_EMAIL ? "admin" : "customer",
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
+      const userRef = window.priestFirebase.db.collection("users").doc(user.uid);
+      userRef.get().then(async userDoc => {
+        if (!userDoc.exists) {
+          await userRef.set({
+            email: user.email,
+            role: "buyer",
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        } else {
+          await userRef.set({
+            email: user.email,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+      }).catch(error => console.warn("Could not update user record:", error.message));
 
-      const token = await user.getIdTokenResult();
+      const token = await user.getIdTokenResult().catch(() => ({ claims: {} }));
       if (signedInActions) signedInActions.hidden = false;
       if (accountForm) accountForm.hidden = true;
       if (accountSwitch) accountSwitch.hidden = true;
-      if (user.email?.toLowerCase() === ADMIN_EMAIL) {
+      const userDoc = await window.priestFirebase.db.collection("users").doc(user.uid).get();
+      if (userDoc.exists && userDoc.data().role === "admin") {
         window.location.href = "admin.html";
       }
     } else {

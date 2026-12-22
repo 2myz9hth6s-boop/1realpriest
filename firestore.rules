@@ -11,8 +11,11 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
-      allow create, update: if signedIn() && request.auth.uid == userId
-        && (!('role' in request.resource.data) || request.resource.data.role != 'admin');
+      allow create: if signedIn() && request.auth.uid == userId
+        && (!('role' in request.resource.data) || request.resource.data.role == 'buyer');
+      allow update: if signedIn() && request.auth.uid == userId
+        && (!('role' in request.resource.data)
+          || request.resource.data.role == resource.data.role);
       allow delete: if isAdmin();
     }
 

@@ -1,6 +1,5 @@
 const auth = window.priestFirebase.auth;
 const db = window.priestFirebase.db;
-const ADMIN_EMAIL = "1realpriest81@gmail.com";
 
 const login = document.querySelector("#adminLogin");
 const shell = document.querySelector("#adminShell");
@@ -12,9 +11,9 @@ async function requireAdmin(user) {
     shell.hidden = true;
     return;
   }
-  const token = await user.getIdTokenResult(true);
-  const isAdmin = token.claims.admin === true || user.email?.toLowerCase() === ADMIN_EMAIL;
-  if (!isAdmin) {
+  const userDoc = await db.collection("users").doc(user.uid).get();
+  const role = userDoc.exists ? userDoc.data().role : "buyer";
+  if (role !== "admin") {
     await auth.signOut();
     login.hidden = false;
     shell.hidden = true;
