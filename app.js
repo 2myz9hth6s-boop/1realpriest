@@ -201,9 +201,12 @@ document.addEventListener("click", event => {
       showToast("Firebase is not available");
       return;
     }
+    const resetButton = $("#accountDialog").querySelector('[data-action="reset-password"]');
+    resetButton.disabled = true;
     window.priestFirebase.auth.sendPasswordResetEmail(email)
       .then(() => showToast("Password reset email sent"))
-      .catch(error => showToast(error.message));
+      .catch(error => showToast(error.code === "auth/too-many-requests" ? "Too many attempts. Wait before trying again." : error.message))
+      .finally(() => { resetButton.disabled = false; });
   }
   if (action === "close-product") $("#productDialog").close();
   if (action === "close-checkout") $("#checkoutDialog").close();
@@ -319,6 +322,8 @@ $("#accountForm").addEventListener("submit", async event => {
   const inputs = event.target.querySelectorAll("input");
   const email = inputs[0].value.trim();
   const password = inputs[1].value;
+  const submitButton = event.target.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
   try {
     if (accountMode === "register") {
       const credential = await window.priestFirebase.auth.createUserWithEmailAndPassword(email, password);
@@ -342,7 +347,9 @@ $("#accountForm").addEventListener("submit", async event => {
       window.location.href = "admin.html";
     }
   } catch (error) {
-    showToast(error.message);
+    showToast(error.code === "auth/too-many-requests" ? "Too many attempts. Wait before trying again." : error.message);
+  } finally {
+    submitButton.disabled = false;
   }
 });
 

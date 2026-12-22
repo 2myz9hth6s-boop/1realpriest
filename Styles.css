@@ -17,6 +17,7 @@ body.drawer-open { overflow: hidden; }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .55; }
 img { display: block; width: 100%; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 .announcement { height: 32px; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--white); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; position: relative; }

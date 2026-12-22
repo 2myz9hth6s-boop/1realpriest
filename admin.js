@@ -32,10 +32,14 @@ document.querySelector("#adminLoginForm").addEventListener("submit", async event
   event.preventDefault();
   error.textContent = "";
   const fields = event.target.querySelectorAll("input");
+  const submitButton = event.target.querySelector("button[type='submit']");
+  submitButton.disabled = true;
   try {
     await auth.signInWithEmailAndPassword(fields[0].value.trim(), fields[1].value);
   } catch (err) {
-    error.textContent = err.message;
+    error.textContent = err.code === "auth/too-many-requests" ? "Too many attempts. Wait before trying again." : err.message;
+  } finally {
+    submitButton.disabled = false;
   }
 });
 
