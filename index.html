@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11100e">
+  <title>PRIEST — Power Territory</title>
+  <meta name="description" content="PRIEST premium streetwear, made for presence.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="Styles.css">
+</head>
+<body>
+  <div class="announcement">Free delivery across Ghana on orders above GH₵300 <button type="button" data-action="close-announcement" aria-label="Close announcement">×</button></div>
+
+  <header class="site-header">
+    <button class="icon-button menu-button" type="button" data-action="menu" aria-label="Open menu">
+      <span></span><span></span>
+    </button>
+    <a class="brand" href="#top" aria-label="PRIEST home">PRIEST</a>
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="#shop" data-filter-link="all">Shop</a>
+      <a href="#shop" data-filter-link="tees">Tees</a>
+      <a href="#shop" data-filter-link="sets">Sets</a>
+      <a href="#story">Our Story</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button" type="button" data-action="search" aria-label="Search">⌕</button>
+      <button class="icon-button" type="button" data-action="account" aria-label="Account">♙</button>
+      <button class="icon-button count-button" type="button" data-action="wishlist" aria-label="Wishlist">♡<span id="wishlistCount">0</span></button>
+    </div>
+  </header>
+
+  <button class="floating-cart" type="button" data-action="cart" aria-label="Shopping cart">
+    <svg class="cart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L20.5 7H6.1M9.5 20h.01M17.5 20h.01"/></svg>
+    <span id="cartCount">0</span>
+  </button>
+
+  <aside class="mobile-nav" id="mobileNav" aria-hidden="true">
+    <button type="button" data-action="close-menu" class="close-button" aria-label="Close menu">×</button>
+    <a href="#shop" data-filter-link="all">Shop all</a>
+    <a href="#shop" data-filter-link="tees">Tees</a>
+    <a href="#shop" data-filter-link="sets">Sets</a>
+    <a href="#story">Our story</a>
+  </aside>
+
+  <main id="top">
+    <section class="hero">
+      <img src="imgg/Prices 180/WhatsApp Image 2026-12-22 at 9.34.04 PM.jpeg" alt="PRIEST Power Territory white t-shirt">
+      <div class="hero-shade"></div>
+      <div class="hero-content">
+        <p class="eyebrow">Drop 001 / Power Territory</p>
+        <h1>Wear the<br>territory.</h1>
+        <p>Built for those who move with purpose.</p>
+        <a class="primary-button" href="#shop">Shop the drop <span>↗</span></a>
+      </div>
+    </section>
+
+    <section class="ticker" aria-label="Brand values">
+      <span>Independent Ghanaian label</span><b>✦</b><span>Limited runs</span><b>✦</b><span>Wear with intent</span><b>✦</b><span>Power Territory</span>
+    </section>
+
+    <section class="shop-section" id="shop">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">The current drop</p>
+          <h2>Shop PRIEST</h2>
+        </div>
+        <div class="shop-tools">
+          <label>Sort
+            <select id="sortSelect">
+              <option value="featured">Featured</option>
+              <option value="price-low">Price: low to high</option>
+              <option value="price-high">Price: high to low</option>
+              <option value="newest">Newest</option>
+            </select>
+          </label>
+          <button type="button" class="filter-button" data-action="filters">Filters <span id="filterCount"></span></button>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="filterBar">
+        <button type="button" class="filter-chip active" data-category="all">All</button>
+        <button type="button" class="filter-chip" data-category="tees">Tees</button>
+        <button type="button" class="filter-chip" data-category="sets">Sets</button>
+      </div>
+
+      <div class="product-grid" id="productGrid" aria-live="polite"></div>
+    </section>
+
+    <section class="story" id="story">
+      <div class="story-image"><img src="imgg/prices 150/WhatsApp Image 2026-12-22 at 9.33.24 PM.jpeg" alt="PRIEST streetwear portrait" loading="lazy"></div>
+      <div class="story-copy">
+        <p class="eyebrow">The PRIEST standard</p>
+        <h2>For the people<br>who arrive first.</h2>
+        <p>PRIEST creates unapologetic everyday pieces for a generation that defines its own position. Limited quantities. Strong identity. No background role.</p>
+        <a href="#shop" class="text-link">Discover the collection <span>→</span></a>
+      </div>
+    </section>
+
+    <section class="newsletter">
+      <p class="eyebrow">Private access</p>
+      <h2>Get the next drop first.</h2>
+      <form id="newsletterForm">
+        <label class="sr-only" for="newsletterEmail">Email address</label>
+        <input id="newsletterEmail" type="email" placeholder="Email address" required>
+        <button type="submit" aria-label="Subscribe">→</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand footer-brand" href="#top">PRIEST</a>
+    <div class="footer-links">
+      <a href="#shop">Shop</a><a href="#story">About</a><a href="mailto:hello@priest.com">Contact</a><a href="#">Privacy</a>
+    </div>
+    <p>© 2026 PRIEST. Ghana.</p>
+  </footer>
+
+  <div class="overlay" id="overlay" hidden></div>
+  <aside class="drawer" id="cartDrawer" aria-hidden="true">
+    <div class="drawer-header"><h2>Your bag</h2><button type="button" data-action="close-drawer" aria-label="Close bag">×</button></div>
+    <div class="drawer-body" id="cartItems"></div>
+    <div class="drawer-footer" id="cartFooter"></div>
+  </aside>
+
+  <aside class="drawer" id="wishlistDrawer" aria-hidden="true">
+    <div class="drawer-header"><h2>Wishlist</h2><button type="button" data-action="close-drawer" aria-label="Close wishlist">×</button></div>
+    <div class="drawer-body" id="wishlistItems"></div>
+  </aside>
+
+  <dialog id="searchDialog">
+    <form method="dialog" class="search-dialog-header"><input id="searchInput" type="search" placeholder="Search PRIEST" autocomplete="off"><button value="cancel" aria-label="Close search">×</button></form>
+    <div id="searchResults"></div>
+  </dialog>
+
+  <dialog id="productDialog">
+    <button type="button" class="dialog-close" data-action="close-product" aria-label="Close product">×</button>
+    <div id="productDetail"></div>
+  </dialog>
+
+  <dialog id="checkoutDialog">
+    <button type="button" class="dialog-close" data-action="close-checkout" aria-label="Close checkout">×</button>
+    <div class="checkout-layout">
+      <form id="checkoutForm">
+        <p class="eyebrow">Secure checkout</p><h2>Delivery details</h2>
+        <div class="form-grid">
+          <label>Full name<input name="name" required autocomplete="name"></label>
+          <label>Phone number<input name="phone" required autocomplete="tel" placeholder="0XX XXX XXXX"></label>
+          <label>Email<input name="email" type="email" required autocomplete="email"></label>
+          <label>Region<select name="region" required><option value="">Select region</option><option>Greater Accra</option><option>Ashanti</option><option>Central</option><option>Eastern</option><option>Western</option><option>Northern</option><option>Other</option></select></label>
+          <label class="full">City / Town<input name="city" required autocomplete="address-level2"></label>
+          <label class="full">Delivery address<textarea name="address" required autocomplete="street-address" rows="3"></textarea></label>
+        </div>
+        <button class="primary-button checkout-button" type="submit">CONTINUE <span>→</span></button>
+        <p class="payment-note">Secure payment powered by Paystack. Orders are verified server-side before confirmation.</p>
+      </form>
+      <aside class="checkout-summary"><h3>Order summary</h3><div id="checkoutItems"></div><div class="summary-total"><span>Total</span><strong id="checkoutTotal">GH₵0</strong></div></aside>
+    </div>
+  </dialog>
+
+  <dialog id="accountDialog">
+    <button type="button" class="dialog-close" data-action="close-account" aria-label="Close account">×</button>
+    <div class="account-panel">
+      <p class="eyebrow">PRIEST account</p><h2>Member access</h2>
+      <form id="accountForm">
+        <label>Email<input type="email" required></label>
+        <label>Password<input type="password" minlength="6" required></label>
+        <button class="primary-button" type="submit">Sign in <span>→</span></button>
+        <button type="button" class="forgot-password" data-action="reset-password">Forgot password?</button>
+      </form>
+      <p class="account-switch">No account? <button type="button" data-action="register">Create one</button></p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+const firebaseConfig = {
+  apiKey: "AIzaSyAhajdXLo1xVGD0ZAlacT5nrFOQQt4-Su8",
+  authDomain: "priest-59e5c.firebaseapp.com",
+  databaseURL: "https://priest-59e5c-default-rtdb.firebaseio.com",
+  projectId: "priest-59e5c",
+  storageBucket: "priest-59e5c.firebasestorage.app",
+  messagingSenderId: "820559419300",
+  appId: "1:820559419300:web:be5f46df43bc91df1ed331",
+  measurementId: "G-ZC3LQ88VYH",
+  paystackPublicKey: "pk_test_a5facbbd701b9e70e9e0265f583be09be59e5de6"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+window.priestFirebase = {
+  auth: firebase.auth(),
+  db: firebase.firestore(),
+  storage: firebase.storage(),
+  functions: firebase.functions(),
+  paystackPublicKey: firebaseConfig.paystackPublicKey,
+  analytics: null
+};
+
+if (typeof firebase.analytics === "function") {
+  try {
+    window.priestFirebase.analytics = firebase.analytics();
+  } catch (error) {
+    console.warn("Firebase Analytics unavailable:", error.message);
+  }
+}
