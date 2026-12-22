@@ -331,11 +331,14 @@ $("#accountForm").addEventListener("submit", async event => {
         role: "buyer",
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
-      showToast("Account created");
+      accountMode = "signin";
+      $("#accountDialog").close();
+      showToast("Account created successfully");
+      event.target.reset();
     } else {
       const credential = await window.priestFirebase.auth.signInWithEmailAndPassword(email, password);
-      showToast("Signed in");
       $("#accountDialog").close();
+      showToast("Signed in successfully");
       const userDoc = await window.priestFirebase.db.collection("users").doc(credential.user.uid).get();
       const role = userDoc.exists ? userDoc.data().role : "buyer";
       if (role === "admin") {
