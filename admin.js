@@ -1,5 +1,6 @@
 const auth = window.priestFirebase.auth;
 const db = window.priestFirebase.db;
+const ADMIN_EMAIL = "1realpriest81@gmail.com";
 
 const login = document.querySelector("#adminLogin");
 const shell = document.querySelector("#adminShell");
@@ -12,7 +13,8 @@ async function requireAdmin(user) {
     return;
   }
   const token = await user.getIdTokenResult(true);
-  if (!token.claims.admin) {
+  const isAdmin = token.claims.admin === true || user.email?.toLowerCase() === ADMIN_EMAIL;
+  if (!isAdmin) {
     await auth.signOut();
     login.hidden = false;
     shell.hidden = true;

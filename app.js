@@ -19,6 +19,7 @@ let cart = readStore("priest-cart", []);
 let wishlist = readStore("priest-wishlist", []);
 let activeCategory = "all";
 let accountMode = "signin";
+const ADMIN_EMAIL = "1realpriest81@gmail.com";
 
 const firebaseReady = Boolean(window.priestFirebase);
 
@@ -323,7 +324,7 @@ $("#accountForm").addEventListener("submit", async event => {
       const credential = await window.priestFirebase.auth.createUserWithEmailAndPassword(email, password);
       await window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
         email,
-        role: "customer",
+        role: email.toLowerCase() === ADMIN_EMAIL ? "admin" : "customer",
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
       showToast("Account created");
@@ -331,12 +332,15 @@ $("#accountForm").addEventListener("submit", async event => {
       const credential = await window.priestFirebase.auth.signInWithEmailAndPassword(email, password);
       await window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
         email,
-        role: "customer",
+        role: email.toLowerCase() === ADMIN_EMAIL ? "admin" : "customer",
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
       showToast("Signed in");
     }
     $("#accountDialog").close();
+    if (email.toLowerCase() === ADMIN_EMAIL) {
+      window.location.href = "admin.html";
+    }
   } catch (error) {
     showToast(error.message);
   }
@@ -412,12 +416,11 @@ if (firebaseReady) {
     const signedInActions = $("#signedInActions");
     const accountForm = $("#accountForm");
     const accountSwitch = $(".account-switch");
-    const adminPortalLink = $("#adminPortalLink");
 
     if (user) {
       await window.priestFirebase.db.collection("users").doc(user.uid).set({
         email: user.email,
-        role: "customer",
+        role: user.email?.toLowerCase() === ADMIN_EMAIL ? "admin" : "customer",
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
@@ -425,12 +428,13 @@ if (firebaseReady) {
       if (signedInActions) signedInActions.hidden = false;
       if (accountForm) accountForm.hidden = true;
       if (accountSwitch) accountSwitch.hidden = true;
-      if (adminPortalLink) adminPortalLink.hidden = !token.claims.admin;
+      if (user.email?.toLowerCase() === ADMIN_EMAIL) {
+        window.location.href = "admin.html";
+      }
     } else {
       if (signedInActions) signedInActions.hidden = true;
       if (accountForm) accountForm.hidden = false;
       if (accountSwitch) accountSwitch.hidden = false;
-      if (adminPortalLink) adminPortalLink.hidden = true;
     }
   });
 

@@ -1,6 +1,8 @@
 # PRIEST Administrator Setup
 
-Administrators must be assigned by a server administrator using Firebase Admin SDK custom claims. Customers cannot assign the `admin` role through the website or Firestore.
+The designated administrator is `1realpriest81@gmail.com`. Firebase Authentication verifies the account identity; Firestore and Storage rules also allow this email to perform administrator operations. Customers cannot assign themselves the `admin` role through their profile or Firestore.
+
+Signing in with this account from the storefront automatically opens `/admin.html`. The separate admin link is hidden from customer account panels.
 
 ## Initial administrator
 
