@@ -25,6 +25,20 @@ async function confirmPayment(reference, secretKey) {
   return verification.data;
 }
 
+exports.setAdminRole = onCall(async (request) => {
+  if (!request.auth?.token?.admin) {
+    throw new HttpsError("permission-denied", "Administrator access required");
+  }
+  const uid = String(request.data?.uid || "").trim();
+  const isAdmin = request.data?.isAdmin === true;
+  if (!uid) throw new HttpsError("invalid-argument", "User ID is required");
+
+  const { getAuth } = require("firebase-admin/auth");
+  await getAuth().setCustomUserClaims(uid, { admin: isAdmin });
+  await db.collection("users").doc(uid).set({ role: isAdmin ? "admin" : "customer", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  return { success: true, uid, isAdmin };
+});
+
 exports.initializePayment = onCall({ secrets: ["PAYSTACK_SECRET_KEY"] }, async (request) => {
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
   if (!secretKey) throw new HttpsError("failed-precondition", "Paystack secret key is not configured");

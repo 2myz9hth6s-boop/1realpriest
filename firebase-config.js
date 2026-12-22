@@ -15,8 +15,8 @@ firebase.initializeApp(firebaseConfig);
 window.priestFirebase = {
   auth: firebase.auth(),
   db: firebase.firestore(),
-  storage: firebase.storage(),
-  functions: firebase.functions(),
+  storage: typeof firebase.storage === "function" ? firebase.storage() : null,
+  functions: typeof firebase.functions === "function" ? firebase.functions() : null,
   paystackPublicKey: firebaseConfig.paystackPublicKey,
   analytics: null
 };

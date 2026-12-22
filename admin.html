@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIEST Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <section class="admin-login" id="adminLogin">
+    <div class="login-card">
+      <a class="admin-brand" href="index.html">PRIEST</a>
+      <p>ADMINISTRATION</p>
+      <form id="adminLoginForm">
+        <label>Email<input type="email" required autocomplete="username"></label>
+        <label>Password<input type="password" required autocomplete="current-password"></label>
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="admin-error" id="adminError"></p>
+    </div>
+  </section>
+
+  <section class="admin-shell" id="adminShell" hidden>
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="admin.html">PRIEST</a>
+      <nav>
+        <button type="button" class="admin-nav active" data-view="overview">Overview</button>
+        <button type="button" class="admin-nav" data-view="products">Products</button>
+        <button type="button" class="admin-nav" data-view="orders">Orders</button>
+        <button type="button" class="admin-nav" data-view="customers">Customers</button>
+      </nav>
+      <button type="button" id="adminSignOut">Sign out</button>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-header"><div><p>PRIEST CONTROL</p><h1 id="adminTitle">Overview</h1></header>
+      <section class="admin-view active" id="overviewView">
+        <div class="metric-grid">
+          <article><span>Revenue</span><strong id="metricRevenue">GH₵0</strong></article>
+          <article><span>Orders</span><strong id="metricOrders">0</strong></article>
+          <article><span>Customers</span><strong id="metricCustomers">0</strong></article>
+          <article><span>Products</span><strong id="metricProducts">0</strong></article>
+        </div>
+        <div class="panel"><h2>Recent orders</h2><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Status</th><th>Total</th><th>Created</th></tr></thead><tbody id="recentOrders"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-view" id="productsView">
+        <div class="panel product-manager"><form id="productForm">
+          <h2>Add product</h2><div class="admin-form-grid">
+            <label>Name<input name="name" required></label>
+            <label>Price (GHS)<input name="price" type="number" min="1" required></label>
+            <label>Category<select name="category"><option value="tees">Tees</option><option value="sets">Sets</option></select></label>
+            <label>Quantity<input name="quantity" type="number" min="0" required></label>
+            <label>Image URL<input name="image" required></label>
+            <label>Sizes<input name="sizes" value="S,M,L,XL"></label>
+          </div><button type="submit">Add product</button>
+        </form></div>
+        <div class="panel"><h2>Products</h2><div id="adminProducts" class="admin-list"></div></div>
+      </section>
+
+      <section class="admin-view" id="ordersView">
+        <div class="panel"><h2>All orders</h2><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody id="allOrders"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-view" id="customersView">
+        <div class="panel"><h2>Customers</h2><div id="adminCustomers" class="admin-list"></div></div>
+      </section>
+    </main>
+  </section>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

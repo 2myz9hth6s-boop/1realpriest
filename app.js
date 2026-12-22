@@ -328,7 +328,12 @@ $("#accountForm").addEventListener("submit", async event => {
       }, { merge: true });
       showToast("Account created");
     } else {
-      await window.priestFirebase.auth.signInWithEmailAndPassword(email, password);
+      const credential = await window.priestFirebase.auth.signInWithEmailAndPassword(email, password);
+      await window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
+        email,
+        role: "customer",
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
       showToast("Signed in");
     }
     $("#accountDialog").close();
@@ -399,10 +404,40 @@ async function verifyReturnedPayment() {
 
 if (firebaseReady) {
   verifyReturnedPayment();
-  window.priestFirebase.auth.onAuthStateChanged(user => {
+  window.priestFirebase.auth.onAuthStateChanged(async user => {
     document.querySelectorAll('[data-action="account"]').forEach(button => {
       button.setAttribute("aria-label", user ? "My account" : "Account");
     });
+
+    const signedInActions = $("#signedInActions");
+    const accountForm = $("#accountForm");
+    const accountSwitch = $(".account-switch");
+    const adminPortalLink = $("#adminPortalLink");
+
+    if (user) {
+      await window.priestFirebase.db.collection("users").doc(user.uid).set({
+        email: user.email,
+        role: "customer",
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      const token = await user.getIdTokenResult();
+      if (signedInActions) signedInActions.hidden = false;
+      if (accountForm) accountForm.hidden = true;
+      if (accountSwitch) accountSwitch.hidden = true;
+      if (adminPortalLink) adminPortalLink.hidden = !token.claims.admin;
+    } else {
+      if (signedInActions) signedInActions.hidden = true;
+      if (accountForm) accountForm.hidden = false;
+      if (accountSwitch) accountSwitch.hidden = false;
+      if (adminPortalLink) adminPortalLink.hidden = true;
+    }
+  });
+
+  $("#signOutButton")?.addEventListener("click", async () => {
+    await window.priestFirebase.auth.signOut();
+    $("#accountDialog").close();
+    showToast("Signed out");
   });
 }
 
