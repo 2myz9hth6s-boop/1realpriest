@@ -12,23 +12,32 @@ async function requireAdmin(user) {
     return;
   }
   let role = "buyer";
+  let roleLookupError = null;
+  let documentExists = false;
+  error.textContent = "Verifying administrator role...";
   try {
-    const roleLookup = db.collection("users").doc(user.uid).get();
-    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 5000));
-    const userDoc = await Promise.race([roleLookup, timeout]);
-    role = userDoc?.exists ? (userDoc.data().role || "buyer") : "buyer";
-  } catch (error) {
-    role = "buyer";
+    const userDoc = await db.collection("users").doc(user.uid).get();
+    documentExists = userDoc.exists;
+    role = userDoc.exists ? (userDoc.data().role || "buyer") : "buyer";
+  } catch (lookupError) {
+    roleLookupError = lookupError.message;
   }
   if (role !== "admin") {
     await auth.signOut();
     login.hidden = false;
     shell.hidden = true;
-    error.textContent = "This account does not have administrator access.";
+    if (roleLookupError) {
+      error.textContent = `Could not verify administrator role: ${roleLookupError}`;
+    } else if (!documentExists) {
+      error.textContent = `Administrator profile not found. Expected users/${user.uid} with role = admin.`;
+    } else {
+      error.textContent = `This account is role "${role}" and does not have administrator access.`;
+    }
     return;
   }
   login.hidden = true;
   shell.hidden = false;
+  error.textContent = "";
   loadDashboard();
 }
 
@@ -72,34 +81,73 @@ document.querySelectorAll(".admin-nav").forEach(button => {
   });
 });
 
-async function loadDashboard() {
-  let ordersSnap, usersSnap, productsSnap;
-  try {
-    [ordersSnap, usersSnap, productsSnap] = await Promise.all([
-      db.collection("orders").get(),
-      db.collection("users").get(),
-      db.collection("products").get()
-    ]);
-  } catch (loadError) {
-    error.textContent = "Dashboard data could not be loaded. Check Firestore rules and deployment.";
-    return;
-  }
+let dashboardUnsubscribe = [];
 
-  const orders = ordersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-  const customers = usersSnap.docs.filter(doc => doc.data().role !== "admin");
-  const revenue = orders.filter(order => order.paymentStatus === "paid").reduce((sum, order) => sum + Number(order.amountGhs || order.total || 0), 0);
+async function loadDashboard() {
+  dashboardUnsubscribe.forEach(unsubscribe => unsubscribe());
+  dashboardUnsubscribe = [];
+
+  try {
+    dashboardUnsubscribe.push(db.collection("orders").onSnapshot(snapshot => {
+      const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      renderDashboardOrders(orders);
+    }, loadError => {
+      error.textContent = `Orders could not be loaded: ${loadError.message}`;
+    }));
+
+    dashboardUnsubscribe.push(db.collection("users").onSnapshot(snapshot => {
+      const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const customers = users.filter(doc => doc.role !== "admin");
+      document.querySelector("#metricCustomers").textContent = customers.length;
+      renderCustomers(users);
+    }, loadError => {
+      error.textContent = `Customers could not be loaded: ${loadError.message}`;
+    }));
+
+    dashboardUnsubscribe.push(db.collection("products").onSnapshot(snapshot => {
+      const products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      document.querySelector("#metricProducts").textContent = products.length;
+      renderProducts(products);
+    }, loadError => {
+      error.textContent = `Products could not be loaded: ${loadError.message}`;
+    }));
+
+    dashboardUnsubscribe.push(db.collection("payments").onSnapshot(snapshot => {
+      const payments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      renderPayments(payments);
+    }, loadError => {
+      error.textContent = `Payments could not be loaded: ${loadError.message}`;
+    }));
+  } catch (loadError) {
+    error.textContent = `Dashboard data could not be loaded: ${loadError.message}`;
+  }
+}
+
+function renderDashboardOrders(orders) {
+  const revenue = orders
+    .filter(order => order.paymentStatus === "paid")
+    .reduce((sum, order) => sum + Number(order.amountGhs || order.total || 0), 0);
 
   document.querySelector("#metricRevenue").textContent = `GH₵${revenue.toLocaleString("en-GH")}`;
   document.querySelector("#metricOrders").textContent = orders.length;
-  document.querySelector("#metricCustomers").textContent = customers.length;
-  document.querySelector("#metricProducts").textContent = productsSnap.size;
 
-  document.querySelector("#recentOrders").innerHTML = orders.sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0,8).map(order => `
+  const sortedOrders = [...orders].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  document.querySelector("#recentOrders").innerHTML = sortedOrders.slice(0, 8).map(order => `
     <tr><td>${order.reference || order.id}</td><td>${order.status || "pending_payment"}</td><td>GH₵${Number(order.amountGhs || order.total || 0).toLocaleString("en-GH")}</td><td>${order.createdAt?.toDate ? order.createdAt.toDate().toLocaleDateString() : "—"}</td></tr>`).join("") || '<tr><td colspan="4">No orders yet</td></tr>';
 
-  renderAllOrders(orders);
-  renderCustomers(usersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-  renderProducts(productsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+  renderAllOrders(sortedOrders);
+}
+
+function renderPayments(payments) {
+  payments.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  document.querySelector("#adminPayments").innerHTML = payments.map(payment => `
+    <tr>
+      <td>${payment.reference || payment.id}</td>
+      <td>GH₵${Number(payment.amountGhs || 0).toLocaleString("en-GH")}</td>
+      <td>${payment.status || "pending"}</td>
+      <td>${payment.channel || "—"}</td>
+      <td>${payment.verifiedAt?.toDate ? payment.verifiedAt.toDate().toLocaleString() : "—"}</td>
+    </tr>`).join("") || '<tr><td colspan="5">No Paystack transactions yet</td></tr>';
 }
 
 function renderAllOrders(orders) {
@@ -116,14 +164,19 @@ function renderAllOrders(orders) {
     const order = orders.find(item => item.id === select.dataset.orderStatus);
     select.value = order?.status || "pending_payment";
     select.addEventListener("change", async () => {
-      await db.collection("orders").doc(select.dataset.orderStatus).update({ status: select.value, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      try {
+        await db.collection("orders").doc(select.dataset.orderStatus).update({ status: select.value, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      } catch (updateError) {
+        error.textContent = `Could not update order: ${updateError.message}`;
+        select.value = order?.status || "pending_payment";
+      }
     });
   });
 }
 
 function renderCustomers(customers) {
   document.querySelector("#adminCustomers").innerHTML = customers.map(customer => `
-    <article class="admin-list-item"><div></div><div><h3>${customer.email || "Customer"}</h3><p>${customer.role || "customer"} · ${customer.id}</p></div><span>${customer.createdAt?.toDate ? customer.createdAt.toDate().toLocaleDateString() : ""}</span></article>`).join("") || '<p>No customers yet</p>';
+    <article class="admin-list-item"><div></div><div><h3>${customer.email || "Customer"}</h3><p>${customer.role || "buyer"} · ${customer.id}</p></div><span>${customer.createdAt?.toDate ? customer.createdAt.toDate().toLocaleDateString() : ""}</span></article>`).join("") || '<p>No customers yet</p>';
 }
 
 function renderProducts(products) {
@@ -133,8 +186,11 @@ function renderProducts(products) {
   document.querySelectorAll("[data-delete-product]").forEach(button => {
     button.addEventListener("click", async () => {
       if (confirm("Delete this product?")) {
-        await db.collection("products").doc(button.dataset.deleteProduct).delete();
-        loadDashboard();
+        try {
+          await db.collection("products").doc(button.dataset.deleteProduct).delete();
+        } catch (deleteError) {
+          error.textContent = `Could not delete product: ${deleteError.message}`;
+        }
       }
     });
   });
@@ -143,7 +199,8 @@ function renderProducts(products) {
 document.querySelector("#productForm").addEventListener("submit", async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.target).entries());
-  await db.collection("products").add({
+  try {
+    await db.collection("products").add({
     name: data.name,
     price: Number(data.price),
     quantity: Number(data.quantity),
@@ -153,6 +210,9 @@ document.querySelector("#productForm").addEventListener("submit", async event =>
     featured: Date.now(),
     createdAt: firebase.firestore.FieldValue.serverTimestamp()
   });
-  event.target.reset();
-  loadDashboard();
+    event.target.reset();
+    error.textContent = "Product added successfully.";
+  } catch (createError) {
+    error.textContent = `Could not add product: ${createError.message}`;
+  }
 });
