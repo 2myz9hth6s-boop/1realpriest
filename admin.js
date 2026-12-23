@@ -5,6 +5,27 @@ const login = document.querySelector("#adminLogin");
 const shell = document.querySelector("#adminShell");
 const error = document.querySelector("#adminError");
 
+async function fetchAdminRoleViaRest(user) {
+  try {
+    const token = await user.getIdToken();
+    const response = await fetch(
+      `https://firestore.googleapis.com/v1/projects/priest-59e5c/databases/(default)/documents/users/${encodeURIComponent(user.uid)}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (!response.ok) {
+      const body = await response.text();
+      return { error: `${response.status} ${response.statusText}`, body };
+    }
+    const document = await response.json();
+    return {
+      exists: true,
+      role: document.fields?.role?.stringValue || "buyer"
+    };
+  } catch (error) {
+    return { error: error.message };
+  }
+}
+
 async function requireAdmin(user) {
   if (!user) {
     login.hidden = false;
@@ -16,19 +37,47 @@ async function requireAdmin(user) {
   let documentExists = false;
   error.textContent = "Verifying administrator role...";
   try {
-    const userDoc = await db.collection("users").doc(user.uid).get();
-    documentExists = userDoc.exists;
-    role = userDoc.exists ? (userDoc.data().role || "buyer") : "buyer";
+    let userDoc;
+    for (let attempt = 0; attempt < 3 && !userDoc; attempt += 1) {
+      try {
+        userDoc = await db.collection("users").doc(user.uid).get({ source: "server" });
+      } catch (attemptError) {
+        roleLookupError = attemptError.message;
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1500));
+      }
+    }
+    if (userDoc) {
+      documentExists = userDoc.exists;
+      role = userDoc.exists ? (userDoc.data().role || "buyer") : "buyer";
+    }
   } catch (lookupError) {
     roleLookupError = lookupError.message;
   }
+
+  if (role !== "admin" && roleLookupError) {
+    const restRole = await fetchAdminRoleViaRest(user);
+    if (restRole.role) {
+      role = restRole.role;
+      documentExists = true;
+      roleLookupError = null;
+    } else if (restRole.error) {
+      if (restRole.body?.includes("The database (default) does not exist")) {
+        roleLookupError = "Cloud Firestore database (default) is not created for project priest-59e5c.";
+      } else {
+        roleLookupError = `${roleLookupError} REST fallback: ${restRole.error}`;
+      }
+    }
+  }
+
   if (role !== "admin") {
-    await auth.signOut();
     login.hidden = false;
     shell.hidden = true;
-    if (roleLookupError) {
+    if (roleLookupError && (!documentExists || roleLookupError.includes("offline") || roleLookupError.includes("Cloud Firestore database"))) {
       error.textContent = `Could not verify administrator role: ${roleLookupError}`;
-    } else if (!documentExists) {
+      return;
+    }
+    await auth.signOut();
+    if (!documentExists) {
       error.textContent = `Administrator profile not found. Expected users/${user.uid} with role = admin.`;
     } else {
       error.textContent = `This account is role "${role}" and does not have administrator access.`;

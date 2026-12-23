@@ -12,6 +12,15 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 
+if (typeof firebase.firestore === "function") {
+  const firestore = firebase.firestore();
+  try {
+    firestore.settings({ experimentalForceLongPolling: true, merge: true });
+  } catch (settingsError) {
+    console.warn("Could not configure Firestore long polling:", settingsError.message);
+  }
+}
+
 window.priestFirebase = {
   auth: firebase.auth(),
   db: firebase.firestore(),
