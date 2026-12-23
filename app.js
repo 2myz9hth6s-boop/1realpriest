@@ -46,6 +46,23 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 2400);
 }
 
+function firebaseAuthError(error) {
+  const messages = {
+    "auth/invalid-email": "Enter a valid email address.",
+    "auth/user-not-found": "No account exists for this email.",
+    "auth/wrong-password": "The email or password is incorrect.",
+    "auth/invalid-credential": "The email or password is incorrect.",
+    "auth/invalid-login-credentials": "The email or password is incorrect.",
+    "auth/email-already-in-use": "This email is already registered. Use Sign in instead.",
+    "auth/weak-password": "Use a password with at least 6 characters.",
+    "auth/user-disabled": "This account has been disabled.",
+    "auth/operation-not-allowed": "Email and password sign-in is not enabled in Firebase.",
+    "auth/too-many-requests": "Too many attempts. Wait a few minutes before trying again.",
+    "auth/network-request-failed": "Network error. Check your internet connection."
+  };
+  return messages[error.code] || error.message || "Unable to sign in.";
+}
+
 function saveStores() {
   localStorage.setItem("priest-cart", JSON.stringify(cart));
   localStorage.setItem("priest-wishlist", JSON.stringify(wishlist));
@@ -224,7 +241,7 @@ document.addEventListener("click", event => {
     resetButton.disabled = true;
     window.priestFirebase.auth.sendPasswordResetEmail(email)
       .then(() => showToast("Password reset email sent"))
-      .catch(error => showToast(error.code === "auth/too-many-requests" ? "Too many attempts. Wait before trying again." : error.message))
+      .catch(error => showToast(firebaseAuthError(error)))
       .finally(() => { resetButton.disabled = false; });
   }
   if (action === "close-product") $("#productDialog").close();
@@ -373,7 +390,7 @@ $("#accountForm").addEventListener("submit", async event => {
     }, { merge: true }).catch(error => console.warn("Could not update user record:", error.message));
     return;
   } catch (error) {
-    showToast(error.code === "auth/too-many-requests" ? "Too many attempts. Wait before trying again." : error.message);
+    showToast(firebaseAuthError(error));
   } finally {
     submitButton.disabled = false;
   }

@@ -43,7 +43,18 @@ document.querySelector("#adminLoginForm").addEventListener("submit", async event
   try {
     await auth.signInWithEmailAndPassword(fields[0].value.trim(), fields[1].value);
   } catch (err) {
-    error.textContent = err.code === "auth/too-many-requests" ? "Too many attempts. Wait before trying again." : err.message;
+    const messages = {
+      "auth/invalid-email": "Enter a valid email address.",
+      "auth/wrong-password": "The email or password is incorrect.",
+      "auth/invalid-credential": "The email or password is incorrect.",
+      "auth/invalid-login-credentials": "The email or password is incorrect.",
+      "auth/user-not-found": "No account exists for this email.",
+      "auth/user-disabled": "This account has been disabled.",
+      "auth/operation-not-allowed": "Email and password sign-in is not enabled in Firebase.",
+      "auth/too-many-requests": "Too many attempts. Wait a few minutes before trying again.",
+      "auth/network-request-failed": "Network error. Check your internet connection."
+    };
+    error.textContent = messages[err.code] || err.message || "Unable to sign in.";
   } finally {
     submitButton.disabled = false;
   }
