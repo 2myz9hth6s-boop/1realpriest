@@ -1,5 +1,6 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onRequest } = require("firebase-functions/v2/https");
+const { beforeUserCreated } = require("firebase-functions/v2/identity");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const crypto = require("crypto");
@@ -17,6 +18,24 @@ function paystackRequest(path, secretKey, options = {}) {
     }
   });
 }
+
+exports.onCreateUserProfile = beforeUserCreated(async (event) => {
+  const user = event.data;
+  if (!user) {
+    console.log("No user data found in the trigger event.");
+    return;
+  }
+
+  await db.collection("users").doc(user.uid).set({
+    email: user.email || null,
+    displayName: user.displayName || null,
+    role: "buyer",
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp()
+  }, { merge: false });
+
+  console.log(`User document created successfully for UID: ${user.uid}`);
+});
 
 async function confirmPayment(reference, secretKey) {
   const response = await paystackRequest(`/transaction/verify/${encodeURIComponent(reference)}`, secretKey);
