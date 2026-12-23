@@ -3,10 +3,9 @@ service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
     function isAdmin() {
-      return signedIn() && (
-        request.auth.token.admin == true
-        || request.auth.token.email == "1realpriest81@gmail.com"
-      );
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
     match /products/{allPaths=**} {

@@ -11,8 +11,15 @@ async function requireAdmin(user) {
     shell.hidden = true;
     return;
   }
-  const userDoc = await db.collection("users").doc(user.uid).get();
-  const role = userDoc.exists ? userDoc.data().role : "buyer";
+  let role = "buyer";
+  try {
+    const roleLookup = db.collection("users").doc(user.uid).get();
+    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 5000));
+    const userDoc = await Promise.race([roleLookup, timeout]);
+    role = userDoc?.exists ? (userDoc.data().role || "buyer") : "buyer";
+  } catch (error) {
+    role = "buyer";
+  }
   if (role !== "admin") {
     await auth.signOut();
     login.hidden = false;
@@ -55,11 +62,17 @@ document.querySelectorAll(".admin-nav").forEach(button => {
 });
 
 async function loadDashboard() {
-  const [ordersSnap, usersSnap, productsSnap] = await Promise.all([
-    db.collection("orders").get(),
-    db.collection("users").get(),
-    db.collection("products").get()
-  ]);
+  let ordersSnap, usersSnap, productsSnap;
+  try {
+    [ordersSnap, usersSnap, productsSnap] = await Promise.all([
+      db.collection("orders").get(),
+      db.collection("users").get(),
+      db.collection("products").get()
+    ]);
+  } catch (loadError) {
+    error.textContent = "Dashboard data could not be loaded. Check Firestore rules and deployment.";
+    return;
+  }
 
   const orders = ordersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   const customers = usersSnap.docs.filter(doc => doc.data().role !== "admin");

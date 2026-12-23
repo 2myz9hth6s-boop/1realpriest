@@ -22,6 +22,19 @@ let accountMode = "signin";
 
 const firebaseReady = Boolean(window.priestFirebase);
 
+async function getUserRole(uid) {
+  if (!firebaseReady) return "buyer";
+  try {
+    const roleLookup = window.priestFirebase.db.collection("users").doc(uid).get();
+    const timeout = new Promise(resolve => setTimeout(() => resolve(null), 5000));
+    const userDoc = await Promise.race([roleLookup, timeout]);
+    return userDoc?.exists ? (userDoc.data().role || "buyer") : "buyer";
+  } catch (error) {
+    console.warn("Could not read user role:", error.message);
+    return "buyer";
+  }
+}
+
 const $ = selector => document.querySelector(selector);
 const grid = $("#productGrid");
 const toast = $("#toast");
@@ -333,31 +346,32 @@ $("#accountForm").addEventListener("submit", async event => {
   try {
     if (accountMode === "register") {
       const credential = await window.priestFirebase.auth.createUserWithEmailAndPassword(email, password);
-      await window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
-        email,
-        role: "buyer",
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      accountMode = "signin";
       $("#accountDialog").close();
       showToast("Account created successfully");
       event.target.reset();
-    } else {
-      const credential = await window.priestFirebase.auth.signInWithEmailAndPassword(email, password);
-      $("#accountDialog").close();
-      showToast("Signed in successfully");
-      const userDoc = await window.priestFirebase.db.collection("users").doc(credential.user.uid).get();
-      const role = userDoc.exists ? userDoc.data().role : "buyer";
+      accountMode = "signin";
+      window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
+        email,
+        role: "buyer",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true }).catch(error => console.warn("Could not create user record:", error.message));
+      return;
+    }
+
+    const credential = await window.priestFirebase.auth.signInWithEmailAndPassword(email, password);
+    $("#accountDialog").close();
+    showToast("Signed in successfully");
+    getUserRole(credential.user.uid).then(role => {
       if (role === "admin") {
         window.location.assign("admin.html");
       }
-      window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
-        email,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true }).catch(error => console.warn("Could not update user record:", error.message));
-      return;
-    }
-    $("#accountDialog").close();
+    });
+    window.priestFirebase.db.collection("users").doc(credential.user.uid).set({
+      email,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).catch(error => console.warn("Could not update user record:", error.message));
+    return;
   } catch (error) {
     showToast(error.code === "auth/too-many-requests" ? "Too many attempts. Wait before trying again." : error.message);
   } finally {
@@ -458,10 +472,11 @@ if (firebaseReady) {
       if (signedInActions) signedInActions.hidden = false;
       if (accountForm) accountForm.hidden = true;
       if (accountSwitch) accountSwitch.hidden = true;
-      const userDoc = await window.priestFirebase.db.collection("users").doc(user.uid).get();
-      if (userDoc.exists && userDoc.data().role === "admin") {
-        window.location.href = "admin.html";
-      }
+      getUserRole(user.uid).then(role => {
+        if (role === "admin") {
+          window.location.href = "admin.html";
+        }
+      });
     } else {
       if (signedInActions) signedInActions.hidden = true;
       if (accountForm) accountForm.hidden = false;

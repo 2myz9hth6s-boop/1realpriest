@@ -1,6 +1,6 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onRequest } = require("firebase-functions/v2/https");
-const { beforeUserCreated } = require("firebase-functions/v2/identity");
+const { onUserCreated } = require("firebase-functions/v2/identity");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const crypto = require("crypto");
@@ -19,7 +19,7 @@ function paystackRequest(path, secretKey, options = {}) {
   });
 }
 
-exports.onCreateUserProfile = beforeUserCreated(async (event) => {
+exports.onCreateUserProfile = onUserCreated(async (event) => {
   const user = event.data;
   if (!user) {
     console.log("No user data found in the trigger event.");
