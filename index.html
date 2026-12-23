@@ -164,7 +164,12 @@
   <dialog id="accountDialog">
     <button type="button" class="dialog-close" data-action="close-account" aria-label="Close account">×</button>
     <div class="account-panel">
-      <p class="eyebrow">PRIEST account</p><h2>Member access</h2>
+      <p class="eyebrow">PRIEST account</p>
+      <div class="account-tabs" aria-label="Account options">
+        <button type="button" class="active" data-action="signin-mode">Sign in</button>
+        <button type="button" data-action="register-mode">Create account</button>
+      </div>
+      <h2 id="accountDialogTitle">Member access</h2>
       <form id="accountForm">
         <label>Email<input type="email" required></label>
         <label>Password<input type="password" minlength="6" required></label>

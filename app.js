@@ -183,11 +183,18 @@ document.addEventListener("click", event => {
     $("#accountDialog").querySelector("button[type='submit']").firstChild.textContent = "Sign in ";
     $("#accountDialog").showModal();
   }
-  if (action === "register") {
+  if (action === "register" || action === "register-mode") {
     accountMode = "register";
     $("#accountDialog").querySelector("h2").textContent = "Create account";
     $("#accountDialog").querySelector("button[type='submit']").firstChild.textContent = "Create account ";
+    document.querySelectorAll(".account-tabs button").forEach(tab => tab.classList.toggle("active", tab.dataset.action === "register-mode"));
     $("#accountDialog").showModal();
+  }
+  if (action === "signin-mode") {
+    accountMode = "signin";
+    $("#accountDialog").querySelector("h2").textContent = "Member access";
+    $("#accountDialog").querySelector("button[type='submit']").firstChild.textContent = "Sign in ";
+    document.querySelectorAll(".account-tabs button").forEach(tab => tab.classList.toggle("active", tab.dataset.action === "signin-mode"));
   }
   if (action === "reset-password") {
     const email = $("#accountDialog").querySelector("input[type='email']")?.value.trim();
