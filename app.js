@@ -342,25 +342,29 @@ if (supabaseClient) {
   const buyerNavigation = document.querySelector('[data-layout="buyer"]');
   supabaseClient.auth.onAuthStateChange((_event, session) => {
     const requestId = ++navigationRequest;
-    queueMicrotask(async () => {
+    const user = session?.user;
+    const isSignedIn = Boolean(user);
+    buyerNavigation.hidden = !isSignedIn;
+    guestNavigation.hidden = isSignedIn;
+    if (!user) return;
+
+    window.setTimeout(async () => {
       if (requestId !== navigationRequest) return;
-      let isBuyer = Boolean(session?.user);
-      if (isBuyer) {
+      try {
         const { data, error } = await supabaseClient
           .from("store_admins")
           .select("user_id")
-          .eq("user_id", session.user.id)
+          .eq("user_id", user.id)
           .maybeSingle();
         if (requestId !== navigationRequest) return;
-        if (error) {
-          console.error("Could not determine account navigation:", error);
-          return;
-        }
-        isBuyer = !data;
+        if (error) throw error;
+        const isBuyer = !data;
+        buyerNavigation.hidden = !isBuyer;
+        guestNavigation.hidden = isBuyer;
+      } catch (error) {
+        console.error("Could not determine account navigation:", error);
       }
-      buyerNavigation.hidden = !isBuyer;
-      guestNavigation.hidden = isBuyer;
-    });
+    }, 0);
   });
 }
 
