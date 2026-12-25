@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="Styles.css">
+  <link rel="stylesheet" href="Styles.css?v=mobile-center-4">
+  <link rel="stylesheet" href="mobile-navigation.css?v=drawer-overlap-1">
 </head>
-<body>
-  <div class="announcement">Free delivery across Ghana on orders above GH₵300 <button type="button" data-action="close-announcement" aria-label="Close announcement">×</button></div>
+<body class="has-mobile-navigation">
 
   <header class="site-header">
     <button class="icon-button menu-button" type="button" data-action="menu" aria-label="Open menu">
@@ -27,7 +27,7 @@
     </nav>
     <div class="header-actions">
       <button class="icon-button" type="button" data-action="search" aria-label="Search">⌕</button>
-      <button class="icon-button" type="button" data-action="account" aria-label="Account">♙</button>
+      <a class="icon-button account-link" href="account.html" aria-label="My account" title="My account">♙</a>
       <button class="icon-button count-button" type="button" data-action="wishlist" aria-label="Wishlist">♡<span id="wishlistCount">0</span></button>
     </div>
   </header>
@@ -43,8 +43,14 @@
     <a href="#shop" data-filter-link="tees">Tees</a>
     <a href="#shop" data-filter-link="sets">Sets</a>
     <a href="#story">Our story</a>
-    <button type="button" class="mobile-account-link" data-action="account">My account</button>
+    <a href="account.html" class="mobile-account-link">My account</a>
   </aside>
+
+  <nav class="mobile-bottom-nav" aria-label="Store navigation">
+    <a href="#top" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span class="nav-label">Home</span></a>
+    <a href="account.html"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span class="nav-label">Login</span></a>
+    <button type="button" data-action="wishlist"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/></svg></span><span class="nav-label">Wishlist</span></button>
+  </nav>
 
   <main id="top">
     <section class="hero">
@@ -154,44 +160,18 @@
           <label class="full">City / Town<input name="city" required autocomplete="address-level2"></label>
           <label class="full">Delivery address<textarea name="address" required autocomplete="street-address" rows="3"></textarea></label>
         </div>
-        <button class="primary-button checkout-button" type="submit">CONTINUE <span>→</span></button>
-        <p class="payment-note">Secure payment powered by Paystack. Orders are verified server-side before confirmation.</p>
+        <button class="primary-button checkout-button" type="submit">CONTINUE TO PAYMENT <span>→</span></button>
+        <p class="order-note">Pay securely with Paystack. Your order total is calculated from the product prices.</p>
+        <p class="order-note" id="checkoutMessage" role="status" aria-live="polite"></p>
       </form>
       <aside class="checkout-summary"><h3>Order summary</h3><div id="checkoutItems"></div><div class="summary-total"><span>Total</span><strong id="checkoutTotal">GH₵0</strong></div></aside>
     </div>
   </dialog>
 
-  <dialog id="accountDialog">
-    <button type="button" class="dialog-close" data-action="close-account" aria-label="Close account">×</button>
-    <div class="account-panel">
-      <p class="eyebrow">PRIEST account</p>
-      <div class="account-tabs" aria-label="Account options">
-        <button type="button" class="active" data-action="signin-mode">Sign in</button>
-        <button type="button" data-action="register-mode">Create account</button>
-      </div>
-      <h2 id="accountDialogTitle">Member access</h2>
-      <form id="accountForm">
-        <label>Email<input type="email" required></label>
-        <label>Password<input type="password" minlength="6" required></label>
-        <button class="primary-button" type="submit">Sign in <span>→</span></button>
-        <button type="button" class="forgot-password" data-action="reset-password">Forgot password?</button>
-      </form>
-      <p class="account-switch">No account? <button type="button" data-action="register">Create one</button></p>
-      <div class="signed-in-actions" id="signedInActions" hidden>
-        <button type="button" id="signOutButton">Sign out</button>
-      </div>
-    </div>
-  </dialog>
-
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
-  <script src="https://js.paystack.co/v1/inline.js"></script>
-  <script src="firebase-config.js"></script>
-  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=supabase-1"></script>
+  <script src="product.js"></script>
+  <script src="app.js?v=supabase-1"></script>
 </body>
 </html>

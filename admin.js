@@ -1,267 +1,214 @@
-const auth = window.priestFirebase.auth;
-const db = window.priestFirebase.db;
+(() => {
+  const $ = selector => document.querySelector(selector);
+  const supabase = window.priestSupabase;
+  const money = value => `GH₵${Number(value || 0).toLocaleString("en-GH", { maximumFractionDigits: 2 })}`;
+  const statusText = value => String(value || "pending").replaceAll("_", " ");
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+  const dateText = value => value ? new Date(value).toLocaleString() : "—";
+  let orders = [];
+  let ordersRequestId = 0;
 
-const login = document.querySelector("#adminLogin");
-const shell = document.querySelector("#adminShell");
-const error = document.querySelector("#adminError");
+  const message = (text, error = false) => {
+    $("#dashboardMessage").textContent = text;
+    $("#dashboardMessage").classList.toggle("error", error);
+  };
 
-async function fetchAdminRoleViaRest(user) {
-  try {
-    const token = await user.getIdToken();
-    const response = await fetch(
-      `https://firestore.googleapis.com/v1/projects/priest-59e5c/databases/(default)/documents/users/${encodeURIComponent(user.uid)}`,
-      { headers: { Authorization: `Bearer ${token}` } }
+  function showLogin() {
+    $("#loginScreen").hidden = false;
+    $("#dashboard").hidden = true;
+    $("#adminHeader").hidden = true;
+    $('[data-layout="guest"]').hidden = false;
+    $('[data-layout="admin"]').hidden = true;
+  }
+
+  function showDashboard(user) {
+    $("#loginScreen").hidden = true;
+    $("#dashboard").hidden = false;
+    $("#adminHeader").hidden = false;
+    $('[data-layout="guest"]').hidden = true;
+    $('[data-layout="admin"]').hidden = false;
+    $("#signedInEmail").textContent = user.email || "";
+    $("#profileEmail").textContent = user.email || "";
+    renderProducts();
+    loadOrders();
+  }
+
+  async function isStoreAdmin(user) {
+    const { data, error } = await supabase.from("store_admins")
+      .select("user_id").eq("user_id", user.id).maybeSingle();
+    if (error) throw error;
+    return Boolean(data);
+  }
+
+  function renderProducts() {
+    $("#adminProducts").innerHTML = (window.priestProducts || []).map(product =>
+      `<tr><td>${safe(product.name)}</td><td>${safe(product.category)}</td><td>${money(product.price)}</td></tr>`
+    ).join("");
+  }
+
+  async function loadOrders() {
+    const requestId = ++ordersRequestId;
+    message("Loading orders…");
+    $("#refreshOrders").disabled = true;
+    const allOrders = [];
+    for (let from = 0; ; from += 500) {
+      const { data, error } = await supabase.from("orders")
+        .select("order_id,user_id,customer_email,items,total,payment_status,payment_reference,fulfilment_status,delivery,created_at")
+        .order("created_at", { ascending: false })
+        .order("order_id", { ascending: true })
+        .range(from, from + 499);
+      if (requestId !== ordersRequestId) return;
+      if (error) {
+        console.error("Could not load admin orders:", error);
+        message("Could not load orders. Check the Supabase schema and admin access.", true);
+        $("#refreshOrders").disabled = false;
+        return;
+      }
+      allOrders.push(...data);
+      if (data.length < 500) break;
+    }
+    orders = allOrders;
+    render();
+    message(`${orders.length} order(s) loaded.`);
+    $("#refreshOrders").disabled = false;
+  }
+
+  function render() {
+    const paid = orders.filter(order => order.payment_status === "paid");
+    $("#totalOrders").textContent = orders.length;
+    $("#paidOrders").textContent = paid.length;
+    $("#pendingOrders").textContent = orders.filter(order =>
+      order.payment_status === "pending_payment"
+    ).length;
+    $("#totalRevenue").textContent = money(paid.reduce((sum, order) => sum + Number(order.total || 0), 0));
+    $("#recentOrders").innerHTML = orders.slice(0, 8).map(order =>
+      `<tr><td>#${safe(order.order_id)}</td><td>${safe(order.delivery?.name)}</td><td>${money(order.total)}</td><td><span class="status ${safe(order.payment_status)}">${safe(statusText(order.payment_status))}</span></td><td>${safe(dateText(order.created_at))}</td></tr>`
+    ).join("") || '<tr><td colspan="5">No orders yet.</td></tr>';
+    renderAll();
+  }
+
+  function renderAll() {
+    const filter = $("#orderFilter").value;
+    const visible = orders.filter(order =>
+      filter === "all" || order.payment_status === filter
     );
-    if (!response.ok) {
-      const body = await response.text();
-      return { error: `${response.status} ${response.statusText}`, body };
-    }
-    const document = await response.json();
-    return {
-      exists: true,
-      role: document.fields?.role?.stringValue || "buyer"
-    };
-  } catch (error) {
-    return { error: error.message };
+    const fulfilmentOptions = ["received", "processing", "shipped", "delivered", "cancelled"];
+    $("#allOrders").innerHTML = visible.map(order => {
+      const itemText = (order.items || []).map(item =>
+        `${safe(item.name)} · ${safe(item.size)} × ${safe(item.quantity)}`
+      ).join("<br>");
+      const delivery = order.delivery || {};
+      const current = order.fulfilment_status || "received";
+      const fulfilmentControl = order.payment_status === "paid"
+        ? `<select class="order-status" data-order-status="${safe(order.order_id)}" aria-label="Delivery status for ${safe(order.order_id)}">
+             ${fulfilmentOptions.map(status => `<option value="${status}" ${current === status ? "selected" : ""}>${status}</option>`).join("")}
+           </select>`
+        : "—";
+      return `<tr>
+        <td><strong>#${safe(order.order_id)}</strong><small>${safe(dateText(order.created_at))}</small><small>Ref: ${safe(order.payment_reference || order.order_id)}</small></td>
+        <td><strong>${safe(delivery.name)}</strong><small>${safe(delivery.phone)} · ${safe(delivery.email)}</small><small>${safe(delivery.address)}, ${safe(delivery.city)}, ${safe(delivery.region)}</small></td>
+        <td>${itemText || "—"}</td><td>${money(order.total)}</td>
+        <td><span class="status ${safe(order.payment_status)}">${safe(statusText(order.payment_status))}</span></td>
+        <td>${fulfilmentControl}</td>
+      </tr>`;
+    }).join("") || '<tr><td colspan="6">No matching orders.</td></tr>';
   }
-}
 
-async function requireAdmin(user) {
-  if (!user) {
-    login.hidden = false;
-    shell.hidden = true;
-    return;
-  }
-  let role = "buyer";
-  let roleLookupError = null;
-  let documentExists = false;
-  error.textContent = "Verifying administrator role...";
-  try {
-    let userDoc;
-    for (let attempt = 0; attempt < 3 && !userDoc; attempt += 1) {
-      try {
-        userDoc = await db.collection("users").doc(user.uid).get({ source: "server" });
-      } catch (attemptError) {
-        roleLookupError = attemptError.message;
-        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1500));
+  $("#loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("#loginButton");
+    const errorBox = $("#loginError");
+    errorBox.textContent = "";
+    button.disabled = true;
+    button.textContent = "Signing in…";
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: $("#adminEmail").value.trim().toLowerCase(),
+        password: $("#adminPassword").value,
+      });
+      if (error) throw error;
+      if (!await isStoreAdmin(data.user)) {
+        await supabase.auth.signOut();
+        throw new Error("This account is not an authorized store administrator.");
       }
+      showDashboard(data.user);
+    } catch (error) {
+      errorBox.textContent = error.message || "Unable to sign in.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Sign in securely";
     }
-    if (userDoc) {
-      documentExists = userDoc.exists;
-      role = userDoc.exists ? (userDoc.data().role || "buyer") : "buyer";
-    }
-  } catch (lookupError) {
-    roleLookupError = lookupError.message;
+  });
+
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) message(error.message || "Could not sign out.", true);
   }
 
-  if (role !== "admin" && roleLookupError) {
-    const restRole = await fetchAdminRoleViaRest(user);
-    if (restRole.role) {
-      role = restRole.role;
-      documentExists = true;
-      roleLookupError = null;
-    } else if (restRole.error) {
-      if (restRole.body?.includes("The database (default) does not exist")) {
-        roleLookupError = "Cloud Firestore database (default) is not created for project priest-59e5c.";
-      } else {
-        roleLookupError = `${roleLookupError} REST fallback: ${restRole.error}`;
-      }
-    }
-  }
+  $("#adminSignOut").addEventListener("click", signOut);
+  $("#refreshOrders").addEventListener("click", loadOrders);
+  $("#orderFilter").addEventListener("change", renderAll);
 
-  if (role !== "admin") {
-    login.hidden = false;
-    shell.hidden = true;
-    if (roleLookupError && (!documentExists || roleLookupError.includes("offline") || roleLookupError.includes("Cloud Firestore database"))) {
-      error.textContent = `Could not verify administrator role: ${roleLookupError}`;
+  document.querySelectorAll(".admin-nav").forEach(button =>
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".admin-nav").forEach(item => {
+        const active = item.dataset.view === button.dataset.view;
+        item.classList.toggle("active", active);
+        if (active) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+      document.querySelectorAll(".admin-view").forEach(view =>
+        view.classList.toggle("active", view.id === `view-${button.dataset.view}`)
+      );
+      $("#pageTitle").textContent = ({
+        dashboard: "Dashboard.", orders: "Orders.", products: "Product.",
+      })[button.dataset.view];
+    })
+  );
+
+  $("#allOrders").addEventListener("change", async event => {
+    const control = event.target.closest("[data-order-status]");
+    if (!control) return;
+    control.disabled = true;
+    const { error } = await supabase.from("orders")
+      .update({ fulfilment_status: control.value, updated_at: new Date().toISOString() })
+      .eq("order_id", control.dataset.orderStatus)
+      .eq("payment_status", "paid");
+    if (error) {
+      console.error("Could not update delivery status:", error);
+      message("Could not update delivery status.", true);
+      control.disabled = false;
       return;
     }
-    await auth.signOut();
-    if (!documentExists) {
-      error.textContent = `Administrator profile not found. Expected users/${user.uid} with role = admin.`;
-    } else {
-      error.textContent = `This account is role "${role}" and does not have administrator access.`;
-    }
+    await loadOrders();
+  });
+
+  if (!supabase) {
+    $("#loginError").textContent = "Supabase is not configured. Add the project publishable key.";
+    $("#loginButton").disabled = true;
     return;
   }
-  login.hidden = true;
-  shell.hidden = false;
-  error.textContent = "";
-  loadDashboard();
-}
 
-auth.onAuthStateChanged(requireAdmin);
-
-document.querySelector("#adminLoginForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  error.textContent = "";
-  const fields = event.target.querySelectorAll("input");
-  const submitButton = event.target.querySelector("button[type='submit']");
-  submitButton.disabled = true;
-  try {
-    await auth.signInWithEmailAndPassword(fields[0].value.trim(), fields[1].value);
-  } catch (err) {
-    const messages = {
-      "auth/invalid-email": "Enter a valid email address.",
-      "auth/wrong-password": "The email or password is incorrect.",
-      "auth/invalid-credential": "The email or password is incorrect.",
-      "auth/invalid-login-credentials": "The email or password is incorrect.",
-      "auth/user-not-found": "No account exists for this email.",
-      "auth/user-disabled": "This account has been disabled.",
-      "auth/operation-not-allowed": "Email and password sign-in is not enabled in Firebase.",
-      "auth/too-many-requests": "Too many attempts. Wait a few minutes before trying again.",
-      "auth/network-request-failed": "Network error. Check your internet connection."
-    };
-    error.textContent = messages[err.code] || err.message || "Unable to sign in.";
-  } finally {
-    submitButton.disabled = false;
-  }
-});
-
-document.querySelector("#adminSignOut").addEventListener("click", () => auth.signOut());
-
-document.querySelectorAll(".admin-nav").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".admin-nav").forEach(item => item.classList.remove("active"));
-    button.classList.add("active");
-    document.querySelectorAll(".admin-view").forEach(view => view.classList.remove("active"));
-    document.querySelector(`#${button.dataset.view}View`).classList.add("active");
-    document.querySelector("#adminTitle").textContent = button.dataset.view;
-  });
-});
-
-let dashboardUnsubscribe = [];
-
-async function loadDashboard() {
-  dashboardUnsubscribe.forEach(unsubscribe => unsubscribe());
-  dashboardUnsubscribe = [];
-
-  try {
-    dashboardUnsubscribe.push(db.collection("orders").onSnapshot(snapshot => {
-      const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      renderDashboardOrders(orders);
-    }, loadError => {
-      error.textContent = `Orders could not be loaded: ${loadError.message}`;
-    }));
-
-    dashboardUnsubscribe.push(db.collection("users").onSnapshot(snapshot => {
-      const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      const customers = users.filter(doc => doc.role !== "admin");
-      document.querySelector("#metricCustomers").textContent = customers.length;
-      renderCustomers(users);
-    }, loadError => {
-      error.textContent = `Customers could not be loaded: ${loadError.message}`;
-    }));
-
-    dashboardUnsubscribe.push(db.collection("products").onSnapshot(snapshot => {
-      const products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      document.querySelector("#metricProducts").textContent = products.length;
-      renderProducts(products);
-    }, loadError => {
-      error.textContent = `Products could not be loaded: ${loadError.message}`;
-    }));
-
-    dashboardUnsubscribe.push(db.collection("payments").onSnapshot(snapshot => {
-      const payments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      renderPayments(payments);
-    }, loadError => {
-      error.textContent = `Payments could not be loaded: ${loadError.message}`;
-    }));
-  } catch (loadError) {
-    error.textContent = `Dashboard data could not be loaded: ${loadError.message}`;
-  }
-}
-
-function renderDashboardOrders(orders) {
-  const revenue = orders
-    .filter(order => order.paymentStatus === "paid")
-    .reduce((sum, order) => sum + Number(order.amountGhs || order.total || 0), 0);
-
-  document.querySelector("#metricRevenue").textContent = `GH₵${revenue.toLocaleString("en-GH")}`;
-  document.querySelector("#metricOrders").textContent = orders.length;
-
-  const sortedOrders = [...orders].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-  document.querySelector("#recentOrders").innerHTML = sortedOrders.slice(0, 8).map(order => `
-    <tr><td>${order.reference || order.id}</td><td>${order.status || "pending_payment"}</td><td>GH₵${Number(order.amountGhs || order.total || 0).toLocaleString("en-GH")}</td><td>${order.createdAt?.toDate ? order.createdAt.toDate().toLocaleDateString() : "—"}</td></tr>`).join("") || '<tr><td colspan="4">No orders yet</td></tr>';
-
-  renderAllOrders(sortedOrders);
-}
-
-function renderPayments(payments) {
-  payments.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-  document.querySelector("#adminPayments").innerHTML = payments.map(payment => `
-    <tr>
-      <td>${payment.reference || payment.id}</td>
-      <td>GH₵${Number(payment.amountGhs || 0).toLocaleString("en-GH")}</td>
-      <td>${payment.status || "pending"}</td>
-      <td>${payment.channel || "—"}</td>
-      <td>${payment.verifiedAt?.toDate ? payment.verifiedAt.toDate().toLocaleString() : "—"}</td>
-    </tr>`).join("") || '<tr><td colspan="5">No Paystack transactions yet</td></tr>';
-}
-
-function renderAllOrders(orders) {
-  document.querySelector("#allOrders").innerHTML = orders.map(order => `
-    <tr>
-      <td>${order.reference || order.id}</td>
-      <td>${order.delivery?.email || order.userId || "Guest"}</td>
-      <td>GH₵${Number(order.amountGhs || order.total || 0).toLocaleString("en-GH")}</td>
-      <td>${order.status || "pending_payment"}</td>
-      <td><select class="order-status" data-order-status="${order.id}"><option value="pending_payment">Pending payment</option><option value="paid">Paid</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></td>
-    </tr>`).join("") || '<tr><td colspan="5">No orders yet</td></tr>';
-
-  document.querySelectorAll("[data-order-status]").forEach(select => {
-    const order = orders.find(item => item.id === select.dataset.orderStatus);
-    select.value = order?.status || "pending_payment";
-    select.addEventListener("change", async () => {
+  supabase.auth.onAuthStateChange((_event, session) => {
+    queueMicrotask(async () => {
+      if (!session?.user) {
+        showLogin();
+        return;
+      }
       try {
-        await db.collection("orders").doc(select.dataset.orderStatus).update({ status: select.value, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      } catch (updateError) {
-        error.textContent = `Could not update order: ${updateError.message}`;
-        select.value = order?.status || "pending_payment";
-      }
-    });
-  });
-}
-
-function renderCustomers(customers) {
-  document.querySelector("#adminCustomers").innerHTML = customers.map(customer => `
-    <article class="admin-list-item"><div></div><div><h3>${customer.email || "Customer"}</h3><p>${customer.role || "buyer"} · ${customer.id}</p></div><span>${customer.createdAt?.toDate ? customer.createdAt.toDate().toLocaleDateString() : ""}</span></article>`).join("") || '<p>No customers yet</p>';
-}
-
-function renderProducts(products) {
-  document.querySelector("#adminProducts").innerHTML = products.map(product => `
-    <article class="admin-list-item"><img src="${product.image || ""}" alt=""><div><h3>${product.name}</h3><p>GH₵${product.price} · Stock ${product.quantity ?? 0}</p></div><button type="button" data-delete-product="${product.id}">Delete</button></article>`).join("") || '<p>No products yet</p>';
-
-  document.querySelectorAll("[data-delete-product]").forEach(button => {
-    button.addEventListener("click", async () => {
-      if (confirm("Delete this product?")) {
-        try {
-          await db.collection("products").doc(button.dataset.deleteProduct).delete();
-        } catch (deleteError) {
-          error.textContent = `Could not delete product: ${deleteError.message}`;
+        if (await isStoreAdmin(session.user)) showDashboard(session.user);
+        else {
+          await supabase.auth.signOut();
+          showLogin();
+          $("#loginError").textContent = "This account is not an authorized store administrator.";
         }
+      } catch (error) {
+        console.error("Could not verify admin role:", error);
+        showLogin();
+        $("#loginError").textContent = "Could not verify administrator access.";
       }
     });
   });
-}
-
-document.querySelector("#productForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.target).entries());
-  try {
-    await db.collection("products").add({
-    name: data.name,
-    price: Number(data.price),
-    quantity: Number(data.quantity),
-    category: data.category,
-    image: data.image,
-    sizes: data.sizes.split(",").map(size => size.trim()).filter(Boolean),
-    featured: Date.now(),
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  });
-    event.target.reset();
-    error.textContent = "Product added successfully.";
-  } catch (createError) {
-    error.textContent = `Could not add product: ${createError.message}`;
-  }
-});
+})();

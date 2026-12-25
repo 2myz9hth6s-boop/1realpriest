@@ -1,26 +1,31 @@
-# PRIEST Administrator Setup
+# Admin access
 
-The designated administrator is `1realpriest81@gmail.com`. Firebase Authentication verifies the account identity; Firestore and Storage rules also allow this email to perform administrator operations. Customers cannot assign themselves the `admin` role through their profile or Firestore.
+The admin page uses Supabase Auth and the `public.store_admins` table. It does
+not offer public admin registration: create the account through the normal
+Supabase customer sign-up flow, then grant the admin role from the Supabase
+SQL Editor using an owner-authorized database session.
 
-Signing in with this account from the storefront automatically opens `/admin.html`. The separate admin link is hidden from customer account panels.
+1. Confirm the database schema in `supabase/schema.sql` has been applied.
+2. Sign up the intended administrator at `account.html` and confirm the email
+   if email confirmation is enabled.
+3. In the Supabase SQL Editor, find and copy the account's auth user UUID:
 
-## Initial administrator
+   ```sql
+   SELECT id, email FROM auth.users WHERE lower(email) = lower('admin@example.com');
+   ```
 
-1. Create the administrator account through normal Firebase Authentication.
-2. Copy the Firebase Authentication UID.
-3. From a trusted machine with Firebase Admin credentials, run:
+4. Insert that UUID to grant admin access:
 
-```js
-const { initializeApp, applicationDefault } = require("firebase-admin/app");
-const { getAuth } = require("firebase-admin/auth");
+   ```sql
+   INSERT INTO public.store_admins (user_id)
+   VALUES ('PASTE-THE-USER-UUID-HERE')
+   ON CONFLICT (user_id) DO NOTHING;
+   ```
 
-initializeApp({ credential: applicationDefault() });
-getAuth().setCustomUserClaims("ADMIN_AUTH_UID", { admin: true });
-```
+5. Sign in at `admin.html`. Admins can see orders and update fulfilment status
+   only for paid orders. Buyers can read only their own orders. Row-level
+   security enforces these restrictions in the database.
 
-4. Sign out and sign in again so Firebase refreshes the custom claim.
-5. Open `https://YOUR_SITE/admin.html`.
-
-After the first administrator exists, that administrator can call the `setAdminRole` Cloud Function to grant or revoke administrator access for other users. The function checks `request.auth.token.admin` on the server and prevents customer self-promotion.
-
-Never expose Firebase service-account credentials in the frontend or GitHub repository.
+Do not expose or share the Supabase service-role key to provision admins or
+from browser code. Remove access by deleting that user's row from
+`public.store_admins`.
