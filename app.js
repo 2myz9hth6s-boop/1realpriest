@@ -7,12 +7,17 @@ const readStore = (key, fallback) => {
 let cart = readStore("priest-cart", []);
 let wishlist = readStore("priest-wishlist", []);
 let activeCategory = "all";
+let activeProductImages = [];
+let activeProductImageIndex = 0;
 
 const $ = selector => document.querySelector(selector);
 const grid = $("#productGrid");
 const toast = $("#toast");
 const sameId = (left, right) => String(left) === String(right);
 const findProduct = id => products.find(product => sameId(product.id, id));
+const availableProductIds = new Set(products.map(product => String(product.id)));
+cart = cart.filter(item => availableProductIds.has(String(item.id)));
+wishlist = wishlist.filter(id => availableProductIds.has(String(id)));
 
 function showToast(message) {
   toast.textContent = message;
@@ -128,8 +133,18 @@ function closeDrawers() {
 function openProduct(productId) {
   const product = findProduct(productId);
   if (!product) return;
+  activeProductImages = product.images || [{ src: product.image, alt: product.name }];
+  activeProductImageIndex = 0;
   $("#productDetail").innerHTML = `<div class="product-detail">
-    <div class="product-detail-image"><img src="${product.image}" alt="${product.name}"></div>
+    <div class="product-gallery">
+      <div class="product-gallery-stage" data-gallery-stage aria-label="Product photos">
+        <div class="product-gallery-track" data-gallery-track>
+          ${activeProductImages.map((image, index) => `<div class="product-gallery-slide" data-gallery-slide><img src="${image.src}" alt="${image.alt}" ${index ? 'loading="lazy"' : ""}></div>`).join("")}
+        </div>
+        ${activeProductImages.length > 1 ? `<button class="gallery-arrow gallery-previous" type="button" data-gallery-step="-1" aria-label="Previous product photo">‹</button><button class="gallery-arrow gallery-next" type="button" data-gallery-step="1" aria-label="Next product photo">›</button><span class="gallery-count" data-gallery-count aria-live="polite">1 / ${activeProductImages.length}</span>` : ""}
+      </div>
+      ${activeProductImages.length > 1 ? `<div class="product-gallery-thumbnails" aria-label="Choose a product photo">${activeProductImages.map((image, index) => `<button type="button" class="gallery-thumbnail${index === 0 ? " active" : ""}" data-gallery-image-index="${index}" aria-label="${image.alt}" aria-current="${index === 0 ? "true" : "false"}"><img src="${image.src}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+    </div>
     <div class="product-detail-copy">
       <p class="eyebrow">${product.label}</p><h2>${product.name}</h2><p class="detail-price">${money(product.price)}</p>
       <p>${product.category === "sets" ? "A coordinated PRIEST set built for a strong everyday silhouette." : "Premium heavyweight streetwear cut in a relaxed, confident silhouette."}</p>
@@ -138,6 +153,24 @@ function openProduct(productId) {
     </div>
   </div>`;
   $("#productDialog").showModal();
+}
+
+function showProductImage(index) {
+  const track = $("[data-gallery-track]");
+  if (!track || !activeProductImages.length) return;
+  activeProductImageIndex = (index + activeProductImages.length) % activeProductImages.length;
+  track.scrollTo({ left: activeProductImageIndex * track.clientWidth, behavior: "smooth" });
+  updateProductGallery();
+}
+
+function updateProductGallery() {
+  const count = $("[data-gallery-count]");
+  if (count) count.textContent = `${activeProductImageIndex + 1} / ${activeProductImages.length}`;
+  document.querySelectorAll("[data-gallery-image-index]").forEach((button, index) => {
+    const active = index === activeProductImageIndex;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", String(active));
+  });
 }
 
 function openCheckout() {
@@ -242,6 +275,12 @@ document.addEventListener("click", event => {
   if (action === "close-product") $("#productDialog").close();
   if (action === "close-checkout") $("#checkoutDialog").close();
 
+  const galleryStep = event.target.closest("[data-gallery-step]")?.dataset.galleryStep;
+  if (galleryStep) showProductImage(activeProductImageIndex + Number(galleryStep));
+
+  const galleryImage = event.target.closest("[data-gallery-image-index]");
+  if (galleryImage) showProductImage(Number(galleryImage.dataset.galleryImageIndex));
+
   const filterLink = event.target.closest("[data-filter-link]")?.dataset.filterLink;
   if (filterLink) {
     activeCategory = filterLink;
@@ -306,6 +345,16 @@ document.addEventListener("click", event => {
     sizeChoice.classList.add("active");
   }
 });
+
+$("#productDetail").addEventListener("scroll", event => {
+  const track = event.target.closest("[data-gallery-track]");
+  if (!track || !track.clientWidth) return;
+  const nextIndex = Math.round(track.scrollLeft / track.clientWidth);
+  if (nextIndex !== activeProductImageIndex) {
+    activeProductImageIndex = nextIndex;
+    updateProductGallery();
+  }
+}, true);
 
 $("#overlay").addEventListener("click", closeDrawers);
 $("#sortSelect").addEventListener("change", renderProducts);
