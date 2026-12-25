@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11100e">
+  <meta name="description" content="Shop PRIEST streetwear. View product photos, choose your size, and add to your bag.">
+  <title>Shop PRIEST — Power Territory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="Styles.css?v=product-page-1">
+  <link rel="stylesheet" href="mobile-navigation.css?v=drawer-overlap-1">
+  <link rel="stylesheet" href="product-page.css?v=product-page-1">
+</head>
+<body class="product-page has-mobile-navigation">
+  <header class="product-page-header">
+    <a class="brand" href="index.html" aria-label="PRIEST home"><img src="imgg/logo.png" alt=""></a>
+    <a class="product-back-link" href="index.html#shop">← Back to shop</a>
+    <a class="product-bag-link" href="index.html?cart=1" aria-label="Shopping bag">Bag <span id="productCartCount">0</span></a>
+  </header>
+
+  <main class="product-page-main">
+    <nav class="product-breadcrumbs" aria-label="Breadcrumb">
+      <a href="index.html">Home</a><span aria-hidden="true">/</span><a href="index.html#shop">Shop</a><span aria-hidden="true">/</span><span id="productBreadcrumbName">Product</span>
+    </nav>
+    <div id="productPageContent" aria-live="polite"></div>
+  </main>
+
+  <nav class="mobile-bottom-nav product-mobile-nav" aria-label="Store navigation">
+    <a href="index.html"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span class="nav-label">Home</span></a>
+    <a href="account.html"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span><span class="nav-label">Account</span></a>
+    <a href="index.html?cart=1"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L20.5 7H6.1M9.5 20h.01M17.5 20h.01"/></svg></span><span class="nav-label">Bag <span id="productMobileCartCount">0</span></span></a>
+  </nav>
+
+  <div class="toast" id="productToast" role="status" aria-live="polite"></div>
+  <script src="product.js?v=product-page-1"></script>
+  <script src="product-page.js?v=product-page-1"></script>
+</body>
+</html>

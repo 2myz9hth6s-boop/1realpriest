@@ -7,8 +7,6 @@ const readStore = (key, fallback) => {
 let cart = readStore("priest-cart", []);
 let wishlist = readStore("priest-wishlist", []);
 let activeCategory = "all";
-let activeProductImages = [];
-let activeProductImageIndex = 0;
 
 const $ = selector => document.querySelector(selector);
 const grid = $("#productGrid");
@@ -47,15 +45,19 @@ function renderProducts() {
   grid.innerHTML = shown.map((product, index) => `
     <article class="product-card" data-id="${product.id}" style="--reveal-delay:${Math.min(index * 70, 420)}ms">
       <div class="product-media">
-        <img src="${product.image}" alt="${product.name}" loading="lazy" data-action="view-product">
+        <a class="product-image-link" href="product.html?id=${product.id}" aria-label="View ${product.name}">
+          <img src="${product.image}" alt="${product.name}" loading="lazy">
+        </a>
         <button type="button" class="wishlist-toggle ${wishlist.some(id => sameId(id, product.id)) ? "active" : ""}" data-wishlist="${product.id}" aria-label="Add ${product.name} to wishlist">${wishlist.some(id => sameId(id, product.id)) ? "♥" : "♡"}</button>
         <button type="button" class="quick-add" data-add="${product.id}">Quick add</button>
       </div>
-      <div class="product-info">
-        <h3>${product.name}</h3>
-        <p>${product.label}</p>
-        <strong>${money(product.price)}</strong>
-      </div>
+      <a class="product-info-link" href="product.html?id=${product.id}">
+        <div class="product-info">
+          <h3>${product.name}</h3>
+          <p>${product.label}</p>
+          <strong>${money(product.price)}</strong>
+        </div>
+      </a>
     </article>
   `).join("");
 }
@@ -112,7 +114,7 @@ function renderWishlist() {
   body.innerHTML = wishlist.map(id => {
     const product = findProduct(id);
     if (!product) return "";
-    return `<div class="wishlist-row"><img src="${product.image}" alt="${product.name}"><div><h3>${product.name}</h3><p>${money(product.price)}</p><button type="button" class="wishlist-add" data-wishlist-add="${id}">ADD TO BAG</button></div><button type="button" class="remove-item" data-wishlist-remove="${id}" aria-label="Remove from wishlist">×</button></div>`;
+    return `<div class="wishlist-row"><a href="product.html?id=${product.id}"><img src="${product.image}" alt="${product.name}"></a><div><a class="wishlist-product-link" href="product.html?id=${product.id}"><h3>${product.name}</h3></a><p>${money(product.price)}</p><button type="button" class="wishlist-add" data-wishlist-add="${id}">ADD TO BAG</button></div><button type="button" class="remove-item" data-wishlist-remove="${id}" aria-label="Remove from wishlist">×</button></div>`;
   }).join("");
 }
 
@@ -128,49 +130,6 @@ function closeDrawers() {
   document.querySelectorAll(".drawer").forEach(drawer => drawer.setAttribute("aria-hidden", "true"));
   $("#overlay").hidden = true;
   document.body.classList.remove("drawer-open");
-}
-
-function openProduct(productId) {
-  const product = findProduct(productId);
-  if (!product) return;
-  activeProductImages = product.images || [{ src: product.image, alt: product.name }];
-  activeProductImageIndex = 0;
-  $("#productDetail").innerHTML = `<div class="product-detail">
-    <div class="product-gallery">
-      <div class="product-gallery-stage" data-gallery-stage aria-label="Product photos">
-        <div class="product-gallery-track" data-gallery-track>
-          ${activeProductImages.map((image, index) => `<div class="product-gallery-slide" data-gallery-slide><img src="${image.src}" alt="${image.alt}" ${index ? 'loading="lazy"' : ""}></div>`).join("")}
-        </div>
-        ${activeProductImages.length > 1 ? `<button class="gallery-arrow gallery-previous" type="button" data-gallery-step="-1" aria-label="Previous product photo">‹</button><button class="gallery-arrow gallery-next" type="button" data-gallery-step="1" aria-label="Next product photo">›</button><span class="gallery-count" data-gallery-count aria-live="polite">1 / ${activeProductImages.length}</span>` : ""}
-      </div>
-      ${activeProductImages.length > 1 ? `<div class="product-gallery-thumbnails" aria-label="Choose a product photo">${activeProductImages.map((image, index) => `<button type="button" class="gallery-thumbnail${index === 0 ? " active" : ""}" data-gallery-image-index="${index}" aria-label="${image.alt}" aria-current="${index === 0 ? "true" : "false"}"><img src="${image.src}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
-    </div>
-    <div class="product-detail-copy">
-      <p class="eyebrow">${product.label}</p><h2>${product.name}</h2><p class="detail-price">${money(product.price)}</p>
-      <p>${product.category === "sets" ? "A coordinated PRIEST set built for a strong everyday silhouette." : "Premium heavyweight streetwear cut in a relaxed, confident silhouette."}</p>
-      <span class="option-label">Select size</span><div class="size-options"><button type="button" class="size-option" data-size-choice="S">S</button><button type="button" class="size-option active" data-size-choice="M">M</button><button type="button" class="size-option" data-size-choice="L">L</button><button type="button" class="size-option" data-size-choice="XL">XL</button></div>
-      <div class="detail-actions"><button type="button" class="primary-button" data-detail-add="${product.id}">Add to bag <span>→</span></button><button type="button" class="wishlist-toggle ${wishlist.some(id => sameId(id, product.id)) ? "active" : ""}" data-wishlist="${product.id}" aria-label="Add to wishlist">${wishlist.some(id => sameId(id, product.id)) ? "♥" : "♡"}</button></div>
-    </div>
-  </div>`;
-  $("#productDialog").showModal();
-}
-
-function showProductImage(index) {
-  const track = $("[data-gallery-track]");
-  if (!track || !activeProductImages.length) return;
-  activeProductImageIndex = (index + activeProductImages.length) % activeProductImages.length;
-  track.scrollTo({ left: activeProductImageIndex * track.clientWidth, behavior: "smooth" });
-  updateProductGallery();
-}
-
-function updateProductGallery() {
-  const count = $("[data-gallery-count]");
-  if (count) count.textContent = `${activeProductImageIndex + 1} / ${activeProductImages.length}`;
-  document.querySelectorAll("[data-gallery-image-index]").forEach((button, index) => {
-    const active = index === activeProductImageIndex;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-current", String(active));
-  });
 }
 
 function openCheckout() {
@@ -272,14 +231,7 @@ document.addEventListener("click", event => {
   if (action === "close-drawer") closeDrawers();
   if (action === "checkout") openCheckout();
   if (action === "search") $("#searchDialog").showModal();
-  if (action === "close-product") $("#productDialog").close();
   if (action === "close-checkout") $("#checkoutDialog").close();
-
-  const galleryStep = event.target.closest("[data-gallery-step]")?.dataset.galleryStep;
-  if (galleryStep) showProductImage(activeProductImageIndex + Number(galleryStep));
-
-  const galleryImage = event.target.closest("[data-gallery-image-index]");
-  if (galleryImage) showProductImage(Number(galleryImage.dataset.galleryImageIndex));
 
   const filterLink = event.target.closest("[data-filter-link]")?.dataset.filterLink;
   if (filterLink) {
@@ -298,13 +250,6 @@ document.addEventListener("click", event => {
 
   const addId = event.target.closest("[data-add]")?.dataset.add;
   if (addId) addToCart(addId);
-
-  const detailAdd = event.target.closest("[data-detail-add]")?.dataset.detailAdd;
-  if (detailAdd) {
-    const size = $(".size-option.active")?.dataset.sizeChoice || "M";
-    addToCart(detailAdd, size);
-    $("#productDialog").close();
-  }
 
   const wishlistId = event.target.closest("[data-wishlist]")?.dataset.wishlist;
   if (wishlistId) toggleWishlist(wishlistId);
@@ -334,27 +279,7 @@ document.addEventListener("click", event => {
     }
   }
 
-  if (event.target.closest("[data-action='view-product']") || event.target.closest(".product-media")) {
-    const card = event.target.closest(".product-card");
-    if (card && !event.target.closest("button")) openProduct(card.dataset.id);
-  }
-
-  const sizeChoice = event.target.closest("[data-size-choice]");
-  if (sizeChoice) {
-    document.querySelectorAll(".size-option").forEach(option => option.classList.remove("active"));
-    sizeChoice.classList.add("active");
-  }
 });
-
-$("#productDetail").addEventListener("scroll", event => {
-  const track = event.target.closest("[data-gallery-track]");
-  if (!track || !track.clientWidth) return;
-  const nextIndex = Math.round(track.scrollLeft / track.clientWidth);
-  if (nextIndex !== activeProductImageIndex) {
-    activeProductImageIndex = nextIndex;
-    updateProductGallery();
-  }
-}, true);
 
 $("#overlay").addEventListener("click", closeDrawers);
 $("#sortSelect").addEventListener("change", renderProducts);
@@ -362,15 +287,7 @@ $("#sortSelect").addEventListener("change", renderProducts);
 $("#searchInput").addEventListener("input", event => {
   const term = event.target.value.trim().toLowerCase();
   const matches = term ? products.filter(product => `${product.name} ${product.category}`.toLowerCase().includes(term)) : [];
-  $("#searchResults").innerHTML = matches.length ? matches.map(product => `<button type="button" class="search-result" data-search-id="${product.id}"><img src="${product.image}" alt="${product.name}"><div><h3>${product.name}</h3><p>${product.category}</p></div><strong>${money(product.price)}</strong></button>`).join("") : `<p style="padding:20px 0;color:#706e66">${term ? "No pieces found." : "Start typing to search."}</p>`;
-});
-
-$("#searchResults").addEventListener("click", event => {
-  const result = event.target.closest("[data-search-id]");
-  if (result) {
-    $("#searchDialog").close();
-    openProduct(result.dataset.searchId);
-  }
+  $("#searchResults").innerHTML = matches.length ? matches.map(product => `<a class="search-result" href="product.html?id=${product.id}"><img src="${product.image}" alt="${product.name}"><div><h3>${product.name}</h3><p>${product.category}</p></div><strong>${money(product.price)}</strong></a>`).join("") : `<p style="padding:20px 0;color:#706e66">${term ? "No pieces found." : "Start typing to search."}</p>`;
 });
 
 $("#newsletterForm").addEventListener("submit", event => {
@@ -420,6 +337,11 @@ if (supabaseClient) {
 if (new URLSearchParams(location.search).get("show") === "wishlist") {
   renderWishlist();
   openDrawer("#wishlistDrawer");
+}
+
+if (new URLSearchParams(location.search).get("cart") === "1") {
+  renderCart();
+  openDrawer("#cartDrawer");
 }
 
 if (new URLSearchParams(location.search).get("checkout") === "1") {

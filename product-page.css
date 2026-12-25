@@ -1,0 +1,172 @@
+.product-page { min-height: 100vh; background: #faf9f6; }
+.product-page-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: 82px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  padding: 0 clamp(18px, 5vw, 72px);
+  border-bottom: 1px solid var(--line);
+  background: rgba(250,249,246,.96);
+  backdrop-filter: blur(12px);
+}
+.product-page-header .brand { display: flex; width: fit-content; align-items: center; }
+.product-page-header .brand img { width: auto; height: 70px; object-fit: contain; }
+.product-back-link,
+.product-bag-link {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.product-back-link { justify-self: center; }
+.product-back-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.product-bag-link { justify-self: end; text-transform: uppercase; letter-spacing: .08em; }
+.product-bag-link span {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+  font-size: 10px;
+}
+.product-page-main { width: min(1240px, calc(100% - 48px)); margin: 0 auto; }
+.product-breadcrumbs { display: flex; flex-wrap: wrap; gap: 10px; padding: 24px 0; color: var(--muted); font-size: 10px; }
+.product-breadcrumbs a { color: inherit; text-decoration: none; }
+.product-breadcrumbs a:hover { color: var(--ink); text-decoration: underline; }
+.product-page-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr);
+  gap: clamp(36px, 7vw, 100px);
+  align-items: start;
+  padding: 8px 0 80px;
+}
+.product-page-gallery { min-width: 0; }
+.product-page-gallery-stage {
+  position: relative;
+  overflow: hidden;
+  background: #f0eee9;
+}
+.product-page-gallery-track {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 4 / 4.6;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+.product-page-gallery-track::-webkit-scrollbar { display: none; }
+.product-page-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.product-page-slide img { width: 100%; height: 100%; object-fit: contain; }
+.product-gallery-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1px solid rgba(17,16,14,.12);
+  border-radius: 50%;
+  background: rgba(255,255,255,.9);
+  color: var(--ink);
+  font-size: 25px;
+}
+.product-gallery-arrow:hover { background: white; }
+.product-gallery-arrow.previous { left: 14px; }
+.product-gallery-arrow.next { right: 14px; }
+.product-gallery-count {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  padding: 7px 10px;
+  border-radius: 20px;
+  background: rgba(17,16,14,.75);
+  color: white;
+  font-size: 10px;
+}
+.product-page-thumbnails { display: flex; gap: 10px; overflow-x: auto; padding: 14px 0 4px; }
+.product-page-thumbnail {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 84px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  background: #f0eee9;
+  padding: 0;
+}
+.product-page-thumbnail.active { border-color: var(--ink); }
+.product-page-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+.product-page-info { position: sticky; top: 110px; padding: 24px 0; }
+.product-page-info .eyebrow { color: var(--muted); }
+.product-page-info h1 {
+  margin: 0;
+  font: 600 clamp(38px, 5vw, 58px)/1.02 "Oswald", sans-serif;
+  letter-spacing: .015em;
+  text-transform: uppercase;
+}
+.product-page-price { margin: 18px 0 0; font-size: 19px; font-weight: 600; }
+.product-page-description { max-width: 430px; margin: 18px 0 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.product-page-option-title { display: flex; justify-content: space-between; margin: 32px 0 10px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.product-page-sizes { display: flex; flex-wrap: wrap; gap: 9px; }
+.product-page-size {
+  width: 50px;
+  height: 48px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+.product-page-size:hover,
+.product-page-size.active { border-color: var(--ink); background: var(--ink); color: white; }
+.product-page-size:focus-visible,
+.product-gallery-arrow:focus-visible,
+.product-page-thumbnail:focus-visible { outline: 2px solid #a78216; outline-offset: 2px; }
+.product-page-actions { display: grid; grid-template-columns: 1fr 54px; gap: 9px; margin-top: 24px; }
+.product-page-actions .primary-button { width: 100%; }
+.product-page-wishlist {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 23px;
+}
+.product-page-wishlist.active { border-color: var(--ink); background: var(--ink); color: white; }
+.product-buy-now { width: 100%; margin-top: 10px; background: transparent; color: var(--ink); }
+.product-buy-now:hover { background: var(--ink); color: white; }
+.product-page-delivery { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.8; }
+.product-page-related { padding: 12px 0 90px; border-top: 1px solid var(--line); }
+.product-page-related h2 { margin: 0 0 24px; font: 600 25px/1.1 "Oswald", sans-serif; text-transform: uppercase; }
+.product-page-related-link { display: grid; grid-template-columns: 100px 1fr auto; gap: 18px; align-items: center; width: min(480px, 100%); color: inherit; text-decoration: none; }
+.product-page-related-link img { width: 100px; height: 120px; object-fit: cover; background: #f0eee9; }
+.product-page-related-link strong { font-size: 12px; }
+.product-page-related-link span { color: var(--muted); font-size: 11px; }
+.product-page-related-link:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.product-page-not-found { min-height: 50vh; display: grid; align-content: center; justify-items: start; gap: 16px; }
+.product-page-not-found h1 { margin: 0; font: 600 40px/1 "Oswald", sans-serif; text-transform: uppercase; }
+.product-mobile-nav { display: none; }
+@media (max-width: 760px) {
+  .product-page-header { min-height: 68px; padding: 0 16px; }
+  .product-page-header .brand img { height: 60px; max-width: 65px; }
+  .product-page-main { width: calc(100% - 32px); }
+  .product-breadcrumbs { padding: 16px 0; }
+  .product-page-layout { grid-template-columns: 1fr; gap: 12px; padding: 0 0 48px; }
+  .product-page-gallery-track { max-height: 58svh; aspect-ratio: 4 / 4.8; }
+  .product-gallery-arrow { width: 38px; height: 38px; }
+  .product-page-thumbnail { flex-basis: 60px; width: 60px; height: 72px; }
+  .product-page-info { position: static; padding: 16px 0 8px; }
+  .product-page-info h1 { font-size: 40px; }
+  .product-page-price { margin-top: 12px; }
+  .product-page-description { margin-top: 12px; }
+  .product-page-option-title { margin-top: 24px; }
+  .product-page-related { padding-bottom: 30px; }
+  .product-mobile-nav { display: flex; }
+}
