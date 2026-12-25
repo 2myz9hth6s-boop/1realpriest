@@ -26,14 +26,15 @@ Supabase service-role key.
 5. Add the server-side function secrets (never commit them):
 
    ```sh
-   supabase secrets set PAYSTACK_SECRET_KEY=... SITE_URL=https://your-store.example SITE_ORIGIN=https://your-store.example
+   supabase secrets set PAYSTACK_SECRET_KEY=... SITE_URL=https://2myz9hth6s-boop.github.io/1realpriest/ SITE_ORIGIN=https://2myz9hth6s-boop.github.io
    ```
 
-   `SITE_URL` is the absolute storefront base URL used for Paystack's callback
-   (for example, `https://your-store.example/`). `SITE_ORIGIN` is its origin
-   without a path. For local tests, use the actual local origin.
-   For the current local preview on port 5500, set both `SITE_URL` and
-   `SITE_ORIGIN` to `http://localhost:5500`.
+   `SITE_URL` is the absolute storefront base URL used for Paystack's callback,
+   including the repository path on GitHub Pages. `SITE_ORIGIN` is the browser
+   origin without a path. Keep these production values for the hosted store.
+   For local tests, temporarily change both values to the local preview URL;
+   restore the production values afterward or hosted checkout will fail its
+   browser CORS check.
 6. Deploy the functions:
 
    ```sh

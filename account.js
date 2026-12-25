@@ -42,7 +42,13 @@
     $("#authTitle").textContent = mode === "login" ? "Welcome back." : "Join the territory.";
     $("#nameField").hidden = mode !== "register";
     $("#nameField input").required = mode === "register";
-    $("#buyerAuthForm [name=password]").autocomplete = mode === "login" ? "current-password" : "new-password";
+    const passwordInput = $("#buyerAuthForm [name=password]");
+    passwordInput.type = "password";
+    passwordInput.autocomplete = mode === "login" ? "current-password" : "new-password";
+    const passwordToggle = $("[data-toggle-password]");
+    passwordToggle.textContent = "Show";
+    passwordToggle.setAttribute("aria-label", "Show password");
+    passwordToggle.setAttribute("aria-pressed", "false");
     $("#authSubmit").innerHTML = mode === "login" ? "SIGN IN <span>→</span>" : "CREATE ACCOUNT <span>→</span>";
     $("#forgotPassword").hidden = mode !== "login";
     authMessage("");
@@ -159,6 +165,15 @@
   document.querySelectorAll("[data-auth-mode]").forEach(button =>
     button.addEventListener("click", () => setMode(button.dataset.authMode))
   );
+
+  $("[data-toggle-password]").addEventListener("click", event => {
+    const input = $("#buyerAuthForm [name=password]");
+    const visible = input.type === "password";
+    input.type = visible ? "text" : "password";
+    event.currentTarget.textContent = visible ? "Hide" : "Show";
+    event.currentTarget.setAttribute("aria-label", `${visible ? "Hide" : "Show"} password`);
+    event.currentTarget.setAttribute("aria-pressed", String(visible));
+  });
 
   $("#buyerAuthForm").addEventListener("submit", async event => {
     event.preventDefault();

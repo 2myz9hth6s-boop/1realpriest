@@ -336,6 +336,34 @@ renderCart();
 renderWishlist();
 updateCounts();
 
+if (supabaseClient) {
+  let navigationRequest = 0;
+  const guestNavigation = document.querySelector(".mobile-bottom-nav:not([data-layout])");
+  const buyerNavigation = document.querySelector('[data-layout="buyer"]');
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    const requestId = ++navigationRequest;
+    queueMicrotask(async () => {
+      if (requestId !== navigationRequest) return;
+      let isBuyer = Boolean(session?.user);
+      if (isBuyer) {
+        const { data, error } = await supabaseClient
+          .from("store_admins")
+          .select("user_id")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+        if (requestId !== navigationRequest) return;
+        if (error) {
+          console.error("Could not determine account navigation:", error);
+          return;
+        }
+        isBuyer = !data;
+      }
+      buyerNavigation.hidden = !isBuyer;
+      guestNavigation.hidden = isBuyer;
+    });
+  });
+}
+
 if (new URLSearchParams(location.search).get("show") === "wishlist") {
   renderWishlist();
   openDrawer("#wishlistDrawer");

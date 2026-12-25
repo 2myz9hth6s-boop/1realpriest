@@ -16,7 +16,7 @@
       <form id="buyerAuthForm">
         <label id="nameField" hidden>Full name<input name="name" autocomplete="name"></label>
         <label>Email address<input name="email" type="email" autocomplete="email" required></label>
-        <label>Password<input name="password" type="password" minlength="8" autocomplete="current-password" required></label>
+        <label>Password<span class="password-field"><input name="password" type="password" minlength="8" autocomplete="current-password" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password" aria-pressed="false">Show</button></span></label>
         <button class="primary-button" id="authSubmit" type="submit">SIGN IN <span>→</span></button>
       </form>
       <button type="button" class="forgot-link" id="forgotPassword">Forgot password?</button>
