@@ -22,8 +22,10 @@ img { display: block; width: 100%; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 .announcement { height: 32px; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--white); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; position: relative; }
 .announcement button { position: absolute; right: 18px; border: 0; background: none; color: white; font-size: 20px; }
-.site-header { height: 72px; padding: 0 4.5%; display: grid; grid-template-columns: 180px 1fr auto; align-items: center; background: rgba(244,241,232,.96); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px); }
+.site-header { height: 86px; padding: 0 4.5%; display: grid; grid-template-columns: 180px 1fr auto; align-items: center; background: rgba(244,241,232,.96); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px); }
 .brand { color: inherit; text-decoration: none; font-family: "Oswald", sans-serif; font-size: 29px; font-weight: 700; letter-spacing: .08em; }
+.brand img { width: auto; height: 76px; max-width: 100%; object-fit: contain; }
+.site-header .brand { display: flex; align-items: center; }
 .desktop-nav { display: flex; justify-content: center; gap: 34px; }
 .desktop-nav a, .footer-links a { color: inherit; text-decoration: none; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .desktop-nav a { position: relative; }
@@ -94,6 +96,7 @@ img { display: block; width: 100%; }
 .newsletter input::placeholder { color: rgba(17,16,14,.72); }
 .newsletter form button { width: 54px; border: 0; background: transparent; font-size: 22px; }
 footer { min-height: 220px; display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 50px 4.5%; background: var(--ink); color: white; }
+.footer-brand img { height: 132px; }
 .footer-links { display: flex; gap: 28px; }
 footer > p { grid-column: 1 / -1; margin: 50px 0 0; color: #85827a; font-size: 10px; text-transform: uppercase; }
 .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(17,16,14,.38); }
@@ -199,10 +202,12 @@ dialog::backdrop { background: rgba(17,16,14,.58); }
 }
 @media (max-width: 680px) {
   .announcement { height: 30px; font-size: 9px; padding: 0 44px 0 12px; text-align: center; }
-  .site-header { height: 62px; grid-template-columns: 1fr; padding: 0; }
+  .site-header { height: 76px; grid-template-columns: 1fr; padding: 0; }
   .menu-button { display: none; }
   .site-header .brand { position: absolute; left: 50vw; transform: translateX(-50%); }
   .brand { font-size: 24px; }
+  .site-header .brand img { height: 68px; }
+  .footer-brand img { height: 108px; }
   .header-actions { gap: 0; }
   .header-actions .icon-button { display: none; }
   .header-actions .count-button { width: 52px; font-size: 25px; }

@@ -36,12 +36,14 @@ button:disabled { cursor: wait; opacity: .6; }
   box-shadow: 0 20px 60px rgba(17, 16, 14, .07);
 }
 .admin-brand {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   color: var(--ink);
   font: 700 32px/1 "Oswald", sans-serif;
   letter-spacing: .08em;
   text-decoration: none;
 }
+.admin-brand img { width: auto; height: 104px; max-width: 112px; object-fit: contain; }
 .login-card > p:not(.admin-error) {
   margin: 20px 0 8px;
   color: var(--muted);
@@ -116,15 +118,18 @@ button:disabled { cursor: wait; opacity: .6; }
 .back-link:hover { color: var(--ink); text-decoration: underline; }
 
 .admin-account-top {
-  height: 72px;
+  height: 88px;
   padding: 0 clamp(18px, 6vw, 80px);
 }
 .admin-account-top .brand {
+  display: flex;
+  align-items: center;
   color: var(--ink);
   font: 700 28px/1 "Oswald", sans-serif;
   letter-spacing: .08em;
   text-decoration: none;
 }
+.admin-account-top .brand img { width: auto; height: 76px; max-width: 82px; object-fit: contain; }
 .admin-account-top > div {
   display: flex;
   align-items: center;
@@ -327,10 +332,10 @@ td small {
 
 @media (max-width: 760px) {
   .admin-account-top {
-    height: 64px;
+    height: 78px;
     padding: 0 16px;
   }
-  .admin-account-top .brand { font-size: 24px; }
+  .admin-account-top .brand img { height: 68px; max-width: 72px; }
   .admin-account-top > div { gap: 8px; }
   .admin-account-top #signedInEmail { max-width: 42vw; font-size: 10px; }
   #adminSignOut { min-height: 36px; padding: 0 10px; font-size: 9px; }

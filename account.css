@@ -3,7 +3,7 @@
   background: var(--paper, #f4f1e8);
 }
 .account-top {
-  min-height: 76px;
+  min-height: 92px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -13,11 +13,14 @@
   background: var(--paper, #f4f1e8);
 }
 .account-top .brand {
+  display: flex;
+  align-items: center;
   color: var(--ink, #11100e);
   font: 700 28px/1 "Oswald", sans-serif;
   letter-spacing: .08em;
   text-decoration: none;
 }
+.account-top .brand img { width: auto; height: 80px; max-width: 82px; object-fit: contain; }
 .back-shop {
   color: var(--ink, #11100e);
   font-size: 10px;
@@ -296,8 +299,8 @@
 #buyerProfileForm { display: grid; gap: 14px; max-width: 480px; margin-top: 18px; }
 
 @media (max-width: 600px) {
-  .account-top { min-height: 64px; padding: 0 16px; }
-  .account-top .brand { font-size: 24px; }
+  .account-top { min-height: 78px; padding: 0 16px; }
+  .account-top .brand img { height: 68px; max-width: 72px; }
   .account-wrap { margin: 28px auto 88px; }
   .auth-card { padding: 24px 20px; }
   .buyer-heading { align-items: flex-start; }
